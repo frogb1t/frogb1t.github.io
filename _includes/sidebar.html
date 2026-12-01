@@ -32,10 +32,10 @@
 
     <div class="sb-label">navigation</div>
     <a href="{{ '/' | relative_url }}"        class="sb-link{% if page.url == '/' %} active{% endif %}">home</a>
+    <a href="{{ '/competitions/' | relative_url }}" class="sb-link{% if page.url contains '/competitions' %} active{% endif %}">competitions</a>
     <a href="{{ '/search/' | relative_url }}"  class="sb-link{% if page.url contains '/search' %} active{% endif %}">search</a>
     <a href="{{ '/tags/' | relative_url }}"    class="sb-link{% if page.url contains '/tags' %} active{% endif %}">tags</a>
     <a href="{{ '/about/' | relative_url }}"   class="sb-link{% if page.url contains '/about' %} active{% endif %}">about</a>
-    <a href="{{ '/competitions/' | relative_url }}" class="sb-link{% if page.url contains '/competitions' %} active{% endif %}">competitions</a>
 
     <div class="sb-rule"></div>
 
