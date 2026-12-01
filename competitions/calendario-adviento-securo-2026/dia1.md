@@ -5,7 +5,9 @@ date: 2026-12-01
 category: web
 points: 229
 difficulty: easy
-tags: [bola]
+tags: []
+---
+
 ---
 
 > Este writeup se subirá cuando termine la competición.
