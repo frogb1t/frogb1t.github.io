@@ -19,13 +19,16 @@ layout: default
   </div>
 </div>
 
-{% if page.challenges %}
+{% assign comp_path = page.path | split: "/" %}
+{% assign comp_dir = comp_path[0] | append: "/" | append: comp_path[1] | append: "/" %}
+{% assign challenges = site.pages | where_exp: "challenge", "challenge.path contains comp_dir" | where: "layout", "challenge" | sort: "date" %}
+{% if challenges.size > 0 %}
 <div class="comp-challenges">
   <div class="comp-section-label">challenges</div>
   <div class="comp-challenge-list">
-    {% for challenge in page.challenges %}
+    {% for challenge in challenges %}
     <a href="{{ challenge.url | relative_url }}" class="comp-challenge-item">
-      <span class="comp-challenge-name">{{ challenge.name }}</span>
+      <span class="comp-challenge-name">{{ challenge.title }}</span>
       {% if challenge.category %}<span class="comp-challenge-cat">{{ challenge.category }}</span>{% endif %}
       {% if challenge.points %}<span class="comp-challenge-pts">{{ challenge.points }} pts</span>{% endif %}
     </a>

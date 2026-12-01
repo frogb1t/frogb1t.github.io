@@ -3,20 +3,19 @@ layout: default
 ---
 
 {% assign comp_path = page.path | split: "/" %}
-{% assign comp_slug = comp_path[2] %}
-{% assign comp_index_path = "_posts/competitions/" | append: comp_slug | append: "/index.md" %}
+{% assign comp_slug = comp_path[1] %}
+{% assign comp_index_path = "competitions/" | append: comp_slug | append: "/index.md" %}
+{% assign comp_index = site.pages | where: "path", comp_index_path | first %}
 
 <a href="{{ '/' | relative_url }}" class="back-link">← home</a>
 
-{% if page.competition %}
+{% if comp_index %}
 <div class="challenge-breadcrumb">
-  {% if page.competition_url %}
-  <a href="{{ page.competition_url | relative_url }}" class="challenge-comp-link">
-    {% if page.competition_logo %}<img src="{{ page.competition_logo | relative_url }}" alt="{{ page.competition }}" class="challenge-comp-logo">{% endif %}
-    {{ page.competition }}
+  <a href="{{ comp_index.url | relative_url }}" class="challenge-comp-link">
+    {% if comp_index.logo %}<img src="{{ comp_index.logo | relative_url }}" alt="{{ comp_index.title }}" class="challenge-comp-logo">{% endif %}
+    {{ comp_index.title }}
   </a>
   <span class="breadcrumb-sep">/</span>
-  {% endif %}
   <span class="challenge-name-crumb">{{ page.title }}</span>
 </div>
 {% endif %}

@@ -28,12 +28,15 @@ title: home
 </div>
 <p class="no-results" id="no-results">No hay resultados.</p>
 
-{% assign comp_indexes = site.posts | where: "layout", "competition" %}
+{% assign comp_indexes = site.pages | where: "layout", "competition" %}
 {% if comp_indexes.size > 0 %}
 <div class="section-label">competitions</div>
 <div id="comp-list">
   {% for comp in comp_indexes %}
   {% if comp.hidden != true %}
+  {% assign comp_path = comp.path | split: "/" %}
+  {% assign comp_dir = comp_path[0] | append: "/" | append: comp_path[1] | append: "/" %}
+  {% assign challenges = site.pages | where_exp: "challenge", "challenge.path contains comp_dir" | where: "layout", "challenge" %}
   <a href="{{ comp.url | relative_url }}" class="comp-entry">
     {% if comp.logo %}
     <img src="{{ comp.logo | relative_url }}" alt="{{ comp.title }}" class="comp-entry-logo">
@@ -42,7 +45,7 @@ title: home
     {% if comp.description %}<span class="comp-entry-desc">{{ comp.description }}</span>{% endif %}
     <span class="comp-entry-meta">
       {{ comp.date | date: "%b %Y" }}
-      {% if comp.challenges %}· {{ comp.challenges.size }} challs{% endif %}
+      {% if challenges.size > 0 %}· {{ challenges.size }} challs{% endif %}
     </span>
   </a>
   {% endif %}

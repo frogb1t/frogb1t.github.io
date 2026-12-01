@@ -6,9 +6,4 @@ permalink: /competitions/calendario-adviento-securo-2026/
 description: "El Calendario de Adviento de Secur0 es una competición de hacking ético en formato CTF que se celebra durante todo diciembre."
 logo: /assets/images/competitions/calendario-adviento-securo-2026/logo.png
 tags: [ctf, web]
-challenges:
-  - name: "Reto 1"
-    url: /competitions/calendario-adviento-securo-2026/dia1/
-    category: web
-    points: 229
 ---

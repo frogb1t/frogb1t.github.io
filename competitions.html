@@ -4,13 +4,16 @@ title: competitions
 permalink: /competitions/
 ---
 
-{% assign comp_indexes = site.posts | where: "layout", "competition" | sort: "date" | reverse %}
+{% assign comp_indexes = site.pages | where: "layout", "competition" | sort: "date" | reverse %}
 {% if comp_indexes.size == 0 %}
 <p style="color:var(--text-dim);font-family:var(--mono);font-size:.85rem;">no competitions yet.</p>
 {% else %}
 <div id="comp-list">
   {% for comp in comp_indexes %}
   {% if comp.hidden != true %}
+  {% assign comp_path = comp.path | split: "/" %}
+  {% assign comp_dir = comp_path[0] | append: "/" | append: comp_path[1] | append: "/" %}
+  {% assign challenges = site.pages | where_exp: "challenge", "challenge.path contains comp_dir" | where: "layout", "challenge" %}
   <a href="{{ comp.url | relative_url }}" class="comp-entry">
     {% if comp.logo %}
     <img src="{{ comp.logo | relative_url }}" alt="{{ comp.title }}" class="comp-entry-logo">
@@ -19,7 +22,7 @@ permalink: /competitions/
     {% if comp.description %}<span class="comp-entry-desc">{{ comp.description }}</span>{% endif %}
     <span class="comp-entry-meta">
       {{ comp.date | date: "%b %Y" }}
-      {% if comp.challenges %}· {{ comp.challenges.size }} challs{% endif %}
+      {% if challenges.size > 0 %}· {{ challenges.size }} challs{% endif %}
     </span>
   </a>
   {% endif %}
