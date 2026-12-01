@@ -7,4 +7,5 @@ points: 229
 difficulty: easy
 tags: [bola]
 ---
-Writeup aquí.
+
+> Este writeup se subirá cuando termine la competición.
