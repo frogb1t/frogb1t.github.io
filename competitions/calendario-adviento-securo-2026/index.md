@@ -8,4 +8,4 @@ logo: /assets/images/competitions/calendario-adviento-securo-2026/logo.png
 tags: [ctf, web,Secur0]
 ---
 
-Competición realizada con el buen compañero [@xwpd]()
+Competición realizada con el buen compañero [@xwpd](https://xwpd.vercel.app/)
