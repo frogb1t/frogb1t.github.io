@@ -1,6 +1,6 @@
 ---
 layout: competition
-title: "ExampleCTF 2026"
+title: "ExampleCTF 2026 test"
 date: 2026-11-30
 description: "Annual jeopardy-style CTF. Finished top 50 out of 800+ teams."
 logo: /assets/images/competitions/example-ctf-2026/logo.png
@@ -24,3 +24,4 @@ challenges:
 ---
 
 Participated as solo. Web challenges were straightforward; the pwn track had a nice heap exploitation chain worth documenting.
+s
