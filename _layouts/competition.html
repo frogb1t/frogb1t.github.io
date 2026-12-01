@@ -19,6 +19,10 @@ layout: default
   </div>
 </div>
 
+<div class="prose comp-body" id="prose-content">
+  {{ content }}
+</div>
+
 {% assign comp_path = page.path | split: "/" %}
 {% assign comp_dir = comp_path[0] | append: "/" | append: comp_path[1] | append: "/" %}
 {% assign challenges = site.pages | where_exp: "challenge", "challenge.path contains comp_dir" | where: "layout", "challenge" | sort: "date" %}
@@ -37,6 +41,4 @@ layout: default
 </div>
 {% endif %}
 
-<div class="prose comp-body" id="prose-content">
-  {{ content }}
-</div>
+
