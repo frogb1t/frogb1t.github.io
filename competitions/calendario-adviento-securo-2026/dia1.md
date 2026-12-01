@@ -5,6 +5,7 @@ date: 2026-12-01
 category: web
 difficulty: easy
 tags: []
+hidden: true
 ---
 
 ---
