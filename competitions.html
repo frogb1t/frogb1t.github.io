@@ -15,6 +15,9 @@ permalink: /competitions/
   {% assign comp_dir = comp_path[0] | append: "/" | append: comp_path[1] | append: "/" %}
   {% assign challenges = site.pages | where_exp: "challenge", "challenge.path contains comp_dir" | where: "layout", "challenge" %}
   <a href="{{ comp.url | relative_url }}" class="comp-entry">
+    {% if comp.logo %}
+    <img src="{{ comp.logo | relative_url }}" alt="{{ comp.title }}" class="comp-entry-logo">
+    {% endif %}
     <span class="comp-entry-title">{{ comp.title }}</span>
     {% if comp.description %}<span class="comp-entry-desc">{{ comp.description }}</span>{% endif %}
     <span class="comp-entry-meta">
