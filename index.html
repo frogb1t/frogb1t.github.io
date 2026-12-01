@@ -5,7 +5,7 @@ title: home
 
 <div class="post-list" id="post-list">
   {% for post in site.posts %}
-  {% if post.hidden != true and post.layout != 'competition' %}
+  {% if post.hidden != true and post.layout != 'competition' and post.layout != 'challenge' %}
   <article class="post-item"
     data-tags="{{ post.tags | join: ' ' | downcase }}"
     data-title="{{ post.title | downcase | xml_escape }}"
@@ -31,32 +31,20 @@ title: home
 {% assign comp_indexes = site.posts | where: "layout", "competition" %}
 {% if comp_indexes.size > 0 %}
 <div class="section-label">competitions</div>
-<div class="post-list" id="comp-list">
+<div id="comp-list">
   {% for comp in comp_indexes %}
   {% if comp.hidden != true %}
-  <article class="comp-entry"
-    data-tags="{{ comp.tags | join: ' ' | downcase }}"
-    data-title="{{ comp.title | downcase | xml_escape }}"
-    data-excerpt="{{ comp.excerpt | strip_html | downcase | truncate: 200 | xml_escape }}">
-
-    <div class="comp-entry-header">
-      {% if comp.logo %}
-      <img src="{{ comp.logo | relative_url }}" alt="{{ comp.title }}" class="comp-entry-logo">
-      {% endif %}
-      <a href="{{ comp.url | relative_url }}" class="comp-entry-title">{{ comp.title }}</a>
-    </div>
-    <div class="comp-entry-meta">
-      {{ comp.date | date: "%d %b %Y" }}
-      {% if comp.challenges %}· {{ comp.challenges.size }} challenge{% if comp.challenges.size != 1 %}s{% endif %}{% endif %}
-    </div>
-    {% if comp.description %}<p class="comp-entry-desc">{{ comp.description }}</p>{% endif %}
-    {% if comp.tags.size > 0 %}
-    <div class="post-tags">
-      {% for tag in comp.tags %}<span class="post-tag">{{ tag }}</span>{% endfor %}
-    </div>
+  <a href="{{ comp.url | relative_url }}" class="comp-entry">
+    {% if comp.logo %}
+    <img src="{{ comp.logo | relative_url }}" alt="{{ comp.title }}" class="comp-entry-logo">
     {% endif %}
-
-  </article>
+    <span class="comp-entry-title">{{ comp.title }}</span>
+    {% if comp.description %}<span class="comp-entry-desc">{{ comp.description }}</span>{% endif %}
+    <span class="comp-entry-meta">
+      {{ comp.date | date: "%b %Y" }}
+      {% if comp.challenges %}· {{ comp.challenges.size }} challs{% endif %}
+    </span>
+  </a>
   {% endif %}
   {% endfor %}
 </div>

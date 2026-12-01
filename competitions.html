@@ -4,37 +4,25 @@ title: competitions
 permalink: /competitions/
 ---
 
-<div class="post-list">
-  {% assign comp_indexes = site.posts | where: "layout", "competition" | sort: "date" | reverse %}
-  {% if comp_indexes.size == 0 %}
-  <p style="color:var(--text-dim);font-family:var(--mono);font-size:.85rem;">no competitions yet.</p>
-  {% else %}
+{% assign comp_indexes = site.posts | where: "layout", "competition" | sort: "date" | reverse %}
+{% if comp_indexes.size == 0 %}
+<p style="color:var(--text-dim);font-family:var(--mono);font-size:.85rem;">no competitions yet.</p>
+{% else %}
+<div id="comp-list">
   {% for comp in comp_indexes %}
   {% if comp.hidden != true %}
-  <article class="comp-entry">
-
-    <div class="comp-entry-header">
-      {% if comp.logo %}
-      <img src="{{ comp.logo | relative_url }}" alt="{{ comp.title }}" class="comp-entry-logo">
-      {% endif %}
-      <a href="{{ comp.url | relative_url }}" class="comp-entry-title">{{ comp.title }}</a>
-    </div>
-
-    <div class="comp-entry-meta">
-      {{ comp.date | date: "%d %b %Y" }}
-      {% if comp.challenges %}· {{ comp.challenges.size }} challenge{% if comp.challenges.size != 1 %}s{% endif %}{% endif %}
-    </div>
-
-    {% if comp.description %}<p class="comp-entry-desc">{{ comp.description }}</p>{% endif %}
-
-    {% if comp.tags.size > 0 %}
-    <div class="post-tags">
-      {% for tag in comp.tags %}<span class="post-tag">{{ tag }}</span>{% endfor %}
-    </div>
+  <a href="{{ comp.url | relative_url }}" class="comp-entry">
+    {% if comp.logo %}
+    <img src="{{ comp.logo | relative_url }}" alt="{{ comp.title }}" class="comp-entry-logo">
     {% endif %}
-
-  </article>
+    <span class="comp-entry-title">{{ comp.title }}</span>
+    {% if comp.description %}<span class="comp-entry-desc">{{ comp.description }}</span>{% endif %}
+    <span class="comp-entry-meta">
+      {{ comp.date | date: "%b %Y" }}
+      {% if comp.challenges %}· {{ comp.challenges.size }} challs{% endif %}
+    </span>
+  </a>
   {% endif %}
   {% endfor %}
-  {% endif %}
 </div>
+{% endif %}
