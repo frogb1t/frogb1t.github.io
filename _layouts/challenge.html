@@ -1,0 +1,77 @@
+---
+layout: default
+---
+
+{% assign comp_path = page.path | split: "/" %}
+{% assign comp_slug = comp_path[2] %}
+{% assign comp_index_path = "_posts/competitions/" | append: comp_slug | append: "/index.md" %}
+
+<a href="{{ '/' | relative_url }}" class="back-link">← home</a>
+
+{% if page.competition %}
+<div class="challenge-breadcrumb">
+  {% if page.competition_url %}
+  <a href="{{ page.competition_url | relative_url }}" class="challenge-comp-link">
+    {% if page.competition_logo %}<img src="{{ page.competition_logo | relative_url }}" alt="{{ page.competition }}" class="challenge-comp-logo">{% endif %}
+    {{ page.competition }}
+  </a>
+  <span class="breadcrumb-sep">/</span>
+  {% endif %}
+  <span class="challenge-name-crumb">{{ page.title }}</span>
+</div>
+{% endif %}
+
+<div class="article-layout">
+
+  <div class="article-body">
+    <header class="post-header">
+      <div class="post-meta">
+        {{ page.date | date: "%d %b %Y" }}{% if page.reading_time %} · {{ page.reading_time }} min{% endif %}
+        {% if page.category %} · <span class="challenge-cat-badge">{{ page.category }}</span>{% endif %}
+        {% if page.points %} · <span class="challenge-pts">{{ page.points }} pts</span>{% endif %}
+        {% if page.difficulty %} · <span class="challenge-diff challenge-diff--{{ page.difficulty | downcase }}">{{ page.difficulty }}</span>{% endif %}
+      </div>
+      <h1>{{ page.title }}</h1>
+      {% if page.tags.size > 0 %}
+      <div class="post-tags">
+        {% for tag in page.tags %}
+          <a href="{{ '/tags/#' | append: tag | relative_url }}" class="post-tag">{{ tag }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </header>
+
+    <div class="prose" id="prose-content">
+      {{ content }}
+    </div>
+  </div>
+
+  <nav class="article-toc" id="article-toc" style="display:none">
+    <div class="toc-label">contents</div>
+  </nav>
+
+</div>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: false, theme: 'base', securityLevel: 'strict',
+    themeVariables: {
+      darkMode: true, background: '#0c0c0c', primaryColor: '#111111',
+      primaryTextColor: '#d4d4d4', primaryBorderColor: '#444444',
+      lineColor: '#666666', secondaryColor: '#141414', tertiaryColor: '#0a0a0a',
+      fontFamily: 'Cascadia Code, Fira Code, Consolas, monospace', fontSize: '12px'
+    },
+    flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'linear' }
+  });
+  document.addEventListener('DOMContentLoaded', async () => {
+    document.querySelectorAll('.language-mermaid pre code, pre code.language-mermaid').forEach(code => {
+      const wrapper = code.closest('div.language-mermaid') || code.closest('pre');
+      const diagram = document.createElement('div');
+      diagram.className = 'mermaid';
+      diagram.textContent = code.textContent;
+      wrapper.replaceWith(diagram);
+    });
+    await mermaid.run({ querySelector: '.mermaid' });
+  });
+</script>
