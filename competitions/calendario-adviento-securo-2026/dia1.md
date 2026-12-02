@@ -64,10 +64,10 @@ Si la montamos y la imprimimos podemos ver que devuelve le siguiente resultado:
 
 ```js
 >> const url = API + '/document/' + PREVIEW_DOCUMENT_ID + '?documentVersion=' + PREVIEW_VERSION;
-🠔 undefined
+> undefined
 
 >> url
-🠔 "/api/bff/document/4b1f9c2e-7a3d-4c6b-9e21-0f5a8d7c1234?documentVersion=1.0"
+> "/api/bff/document/4b1f9c2e-7a3d-4c6b-9e21-0f5a8d7c1234?documentVersion=1.0"
 ```
 
 Vamos a acceder al endpoint:
