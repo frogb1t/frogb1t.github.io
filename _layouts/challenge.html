@@ -7,7 +7,7 @@ layout: default
 {% assign comp_index_path = "competitions/" | append: comp_slug | append: "/index.md" %}
 {% assign comp_index = site.pages | where: "path", comp_index_path | first %}
 
-<a href="{{ '/' | relative_url }}" class="back-link">← home</a>
+<a href="{{ '/' | relative_url }}" class="back-link" data-history-back>← home</a>
 
 {% if comp_index %}
 <div class="challenge-breadcrumb">

@@ -119,6 +119,17 @@ function buildToc() {
 
 // ── Highlight.js + code headers + copy ───────────
 document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('[data-history-back]').forEach(function(link) {
+    link.addEventListener('click', function(event) {
+      var referrer = document.referrer;
+      if (window.history.length > 1 && referrer &&
+          new URL(referrer).origin === window.location.origin) {
+        event.preventDefault();
+        window.history.back();
+      }
+    });
+  });
+
   // Syntax highlight
   if (typeof hljs !== 'undefined') {
     document.querySelectorAll('pre code').forEach(function(el) {
