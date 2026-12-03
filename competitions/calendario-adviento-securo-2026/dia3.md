@@ -37,8 +37,7 @@ Vemos que tampoco. Viendo la cesta nos podemos percatar de lo siguiente:
 
 ![](/assets/images/competitions/calendario-adviento-securo-2026/dia3/8.png)
 
-<div style="width:100%;height:0;padding-bottom:138%;position:relative;"><iframe src="https://giphy.com/embed/vNTIkYpoAUb22FhsVr" width="100%" height="100%" style="position:absolute" frameBorder="0" class="giphy-embed" allowFullScreen></iframe></div><p><a href="https://giphy.com/gifs/dog-naughty-evil-smile-vNTIkYpoAUb22FhsVr">via GIPHY</a></p>
-
+<div style="width:100%;height:0;padding-bottom:138%;position:relative;"><iframe src="https://file.notion.com/f/f/08703782-0aa3-40ab-b80b-4e14f5cc5dd3/84a86781-0506-49c1-8962-690435ae30a7/giphy.gif?table=block&id=42bea34f-1b5e-80f6-840b-e290a643d548&spaceId=08703782-0aa3-40ab-b80b-4e14f5cc5dd3&expirationTimestamp=1796428800000&signature=wFrlxUfxMXcH-tNCLwJyZSW7hsc6dapj8qdAqMGTrcU" width="100%" height="100%" style="position:absolute" frameBorder="0"allowFullScreen></iframe></div>
 Vemos un punto bastante jugoso. Vamos a interceptar la solicitud que se genera con un código de descuento no válido:
 
 ![](/assets/images/competitions/calendario-adviento-securo-2026/dia3/9.png)
