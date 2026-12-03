@@ -23,7 +23,7 @@ Algo que nos queda por probar es un `LDAP Injection`:
 
 *Payload*:
 
-```jsx
+```
 usuario=a*&clave=*
 ```
 
@@ -42,7 +42,7 @@ Vemos que existen 2 administradores. Vamos a probar con `Diana`:
 
 *Payload*:
 
-```jsx
+```
 usuario=di*&clave=*
 ```
 
