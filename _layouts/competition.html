@@ -25,7 +25,7 @@ layout: default
 
 {% assign comp_path = page.path | split: "/" %}
 {% assign comp_dir = comp_path[0] | append: "/" | append: comp_path[1] | append: "/" %}
-{% assign challenges = site.pages | where_exp: "challenge", "challenge.path contains comp_dir" | where: "layout", "challenge" | sort: "date" %}
+{% assign challenges = site.pages | ... | where: "layout", "challenge" | where_exp: "challenge", "challenge.hidden != true" | sort: "date" %}
 {% if challenges.size > 0 %}
 <div class="comp-challenges">
   <div class="comp-section-label">challenges</div>
