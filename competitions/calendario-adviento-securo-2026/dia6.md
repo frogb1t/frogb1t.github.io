@@ -1,6 +1,6 @@
 ---
 layout: challenge
-title: "Day 6 · "
+title: "Day 6 · Se filtran datos de los elfos por la dark web"
 date: 2026-12-06
 category: web
 difficulty: easy 
