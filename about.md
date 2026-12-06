@@ -1,19 +1,13 @@
 ---
 layout: default
-#title: about
+title: about
 permalink: /about/
 certifications: []
-# Add entries using this structure:
 #certifications:
 #  - name: "Certification name"
 #    image: "/assets/images/certifications/certificate.png"
 #    description: "Certification description"
 ---
-
-<div class="page-header">
-  <div class="page-title">about</div>
-  <div class="page-rule"></div>
-</div>
 
 <div class="prose about-page">
   <section class="about-intro" aria-label="About me">
