@@ -1,13 +1,12 @@
 ---
 layout: challenge
-title: "Day 5 · "
+title: "Day 5 · Melchor investigado por defraudar con BitCoins"
 date: 2026-12-05
 category: web
 difficulty: 
 tags: []
-hidden: true
 ---
 
 ---
 
-> Este writeup se subirá cuando termine la competición.
+> Pendiente de realizar el writeup. 
