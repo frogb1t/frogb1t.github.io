@@ -2,6 +2,12 @@
 layout: default
 title: about
 permalink: /about/
+certifications: []
+# Add entries using this structure:
+# certifications:
+#   - name: "Certification name"
+#     image: "/assets/images/certifications/certificate.png"
+#     description: "Certification description"
 ---
 
 <div class="page-header">
@@ -26,10 +32,34 @@ permalink: /about/
     </div>
   </section>
 
+  {% if page.certifications and page.certifications.size > 0 %}
+  <section class="about-certifications" aria-label="Certifications">
+    <div class="about-certifications-heading">
+      <span class="about-eyebrow">02 / credentials</span>
+      <h2>certifications</h2>
+    </div>
+    <div class="about-certification-grid">
+      {% for certification in page.certifications %}
+      <article class="about-certification-card">
+        {% if certification.image %}
+        <div class="about-certification-image">
+          <img src="{{ certification.image | relative_url }}" alt="{{ certification.name }}">
+        </div>
+        {% endif %}
+        <div class="about-certification-copy">
+          {% if certification.name %}<h3>{{ certification.name }}</h3>{% endif %}
+          {% if certification.description %}<p>{{ certification.description }}</p>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   <section class="about-social" aria-label="Social networks">
     <div class="about-social-heading">
       <div>
-        <span class="about-eyebrow">02 / connect</span>
+        <span class="about-eyebrow">03 / connect</span>
         <h2>find me online</h2>
       </div>
       <span class="about-status"><span></span> online</span>
@@ -108,6 +138,70 @@ permalink: /about/
     font-size: .9rem;
     line-height: 1.8;
   }
+  .about-certifications { padding: 0 0 2.5rem; }
+  .about-certifications-heading { margin-bottom: 1rem; }
+  .about-certifications-heading h2 {
+    margin: 0;
+    color: #eee;
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: -.02em;
+  }
+  .about-certification-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: .75rem;
+  }
+  .about-certification-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+    padding: 1rem;
+    background: #0c0c0c;
+    border: 1px solid #1e1e1e;
+    border-radius: 3px;
+    transition: transform .2s ease, border-color .2s ease, background .2s ease;
+  }
+  .about-certification-card:hover {
+    transform: translateY(-2px);
+    background: #111;
+    border-color: #333;
+  }
+  .about-certification-image {
+    display: flex;
+    flex: 0 0 64px;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    overflow: hidden;
+    background: #111;
+    border: 1px solid #222;
+    border-radius: 3px;
+  }
+  .about-certification-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    margin: 0;
+  }
+  .about-certification-copy { min-width: 0; }
+  .about-certification-copy h3 {
+    margin: 0 0 .25rem;
+    color: #ccc;
+    font-family: var(--mono);
+    font-size: .78rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .about-certification-copy p {
+    margin: 0;
+    color: #666;
+    font-size: .78rem;
+    line-height: 1.6;
+  }
   .about-social {
     padding: 1.4rem;
     background: linear-gradient(135deg, #111 0%, #0d0d0d 100%);
@@ -181,10 +275,12 @@ permalink: /about/
     .about-photo img { max-height: 320px; }
     .about-social { padding: 1rem; }
     .about-social-links { grid-template-columns: 1fr; }
+    .about-certification-grid { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) {
     .about-status span { animation: none; }
     .about-social-link,
-    .about-social-arrow { transition: none; }
+    .about-social-arrow,
+    .about-certification-card { transition: none; }
   }
 </style>
