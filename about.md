@@ -3,10 +3,10 @@ layout: default
 title: about
 permalink: /about/
 certifications: []
-#certifications:
-#  - name: "Certification name"
-#    image: "/assets/images/certifications/certificate.png"
-#    description: "Certification description"
+certifications:
+  - name: "Certification name"
+    image: "/assets/images/certifications/certificate.png"
+    description: "Certification description"
 ---
 
 <div class="prose about-page">
