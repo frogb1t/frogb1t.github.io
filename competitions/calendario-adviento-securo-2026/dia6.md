@@ -56,6 +56,11 @@ Vemos un archivo llamado `maestra.key` vamos a leerlo:
 
 El buscador también es vulnerable a un *Reflected Cross-site Scripting:*
 
+*Payload*
+```html
+<script>alert()</script>
+```
+
 ![](/assets/images/competitions/calendario-adviento-securo-2026/dia6/8.png)
 
 ---
