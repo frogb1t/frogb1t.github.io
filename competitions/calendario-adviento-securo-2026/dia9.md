@@ -3,7 +3,7 @@ layout: challenge
 title: "Day 9 · La blacklist de Papá Noel"
 date: 2026-12-09
 category: web
-difficulty: 
+difficulty: medium
 tags: []
 ---
 

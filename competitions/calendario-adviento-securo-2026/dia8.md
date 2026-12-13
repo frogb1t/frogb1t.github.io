@@ -3,7 +3,7 @@ layout: challenge
 title: "Day 8 · El temporal tumba la nube del Polo Norte"
 date: 2026-12-08
 category: web
-difficulty: 
+difficulty: hard
 tags: []
 ---
 
