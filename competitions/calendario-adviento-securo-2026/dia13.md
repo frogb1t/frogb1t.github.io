@@ -16,7 +16,7 @@ Vamos a ver la aplicación web:
 Si vemos el `Debugger` de podemos ver 2 scripts cargando en nuestro navegador:
 
 <details markdown="1">
-<summary>1. `app.js`</summary>
+<summary>1. app.js</summary>
 
 ```jsx
     (function () {
@@ -250,15 +250,15 @@ Si vemos el `Debugger` de podemos ver 2 scripts cargando en nuestro navegador:
 ```
 </details>
 
-- 2. `config.js`
-    
-    ```jsx
-    // Arbolar — configuración del cliente. La API de la fundación vive bajo /api.
-    window.ARBOLAR = {
-      apiUrl: location.origin + '/api'
-    };
-    ```
-    
+<details markdown="1">
+    <summary>2. config.js</summary>
+```jsx
+// Arbolar — configuración del cliente. La API de la fundación vive bajo /api.
+window.ARBOLAR = {
+  apiUrl: location.origin + '/api'
+};
+```
+</details>    
 
 Analizando `config.js` vemos que nos muestra donde está ubicada la API. El otro script `app.js` de manera resumida se trata de mostrar campos nuevos animados en la pantalla del usuario. También obtiene datos de formularios para enviarlos a la API. Por ejemplo:
 
