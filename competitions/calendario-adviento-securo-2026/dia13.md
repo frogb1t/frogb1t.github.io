@@ -15,9 +15,10 @@ Vamos a ver la aplicación web:
 
 Si vemos el `Debugger` de podemos ver 2 scripts cargando en nuestro navegador:
 
-<details>
+<details markdown="1">
 <summary>1. `app.js`</summary>
-    ```jsx
+
+```jsx
     (function () {
       const C = window.ARBOLAR;
       const TKEY = 'ar_token';
@@ -246,7 +247,7 @@ Si vemos el `Debugger` de podemos ver 2 scripts cargando en nuestro navegador:
         boot();
       });
     })();
-    ```
+```
 </details>
 
 - 2. `config.js`
