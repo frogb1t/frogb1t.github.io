@@ -15,8 +15,8 @@ Vamos a ver la aplicación web:
 
 Si vemos el `Debugger` de podemos ver 2 scripts cargando en nuestro navegador:
 
-- 1. `app.js`
-    
+<details>
+<summary>1. `app.js`</summary>
     ```jsx
     (function () {
       const C = window.ARBOLAR;
@@ -247,7 +247,8 @@ Si vemos el `Debugger` de podemos ver 2 scripts cargando en nuestro navegador:
       });
     })();
     ```
-    
+</details>
+
 - 2. `config.js`
     
     ```jsx
