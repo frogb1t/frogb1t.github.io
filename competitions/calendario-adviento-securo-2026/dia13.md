@@ -18,7 +18,7 @@ Si vemos el `Debugger` de nuestro navegador, podemos ver 2 scripts cargando en n
 <details markdown="1">
 <summary>1. app.js</summary>
 
-```jsx
+```javascript
     (function () {
       const C = window.ARBOLAR;
       const TKEY = 'ar_token';
@@ -253,7 +253,7 @@ Si vemos el `Debugger` de nuestro navegador, podemos ver 2 scripts cargando en n
 <details markdown="1">
 <summary>2. config.js</summary>
 
-```jsx
+```javascript
 // Arbolar — configuración del cliente. La API de la fundación vive bajo /api.
 window.ARBOLAR = {
   apiUrl: location.origin + '/api'
@@ -263,7 +263,7 @@ window.ARBOLAR = {
 
 Analizando `config.js` vemos que nos muestra donde está ubicada la API. El otro script `app.js` de manera resumida se trata de mostrar campos nuevos animados en la pantalla del usuario. También obtiene datos de formularios para enviarlos a la API. Por ejemplo:
 
-```jsx
+```javascript
     $('#forgot-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       const ok = $('#forgot-ok');
@@ -366,7 +366,7 @@ Si vemos el `Http History` la solicitud realizada podremos ver lo siguiente:
 
 Vemos el token de reinicio válido del usuario expuesto en la respuesta del servidor. Leyendo el código JavaScript de `app.js` podremos encontrar el siguiente endpoint:
 
-```jsx
+```javascript
     $('#reset-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       const err = $('#reset-err'); err.style.display = 'none';
