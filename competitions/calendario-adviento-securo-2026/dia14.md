@@ -5,9 +5,8 @@ date: 2026-12-14
 category: web
 difficulty: 
 tags: []
-hidden: true
 ---
 
 ---
 
-> Este writeup se subirá cuando termine la competición.
+> Pendiente de realizar el writeup. 
