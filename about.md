@@ -17,12 +17,8 @@ certifications: []
     <div class="about-copy">
       <span class="about-eyebrow">01 / about</span>
       <h2>about me</h2>
-      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc vitae justo sed
-        sapien consequat tincidunt. Integer euismod, erat vel posuere blandit, neque
-        lorem tincidunt mauris, vitae interdum enim justo non erat.</p>
-      <p>Curabitur at lacus ac velit ornare lobortis. Donec pede justo, fringilla vel,
-        aliquet nec, vulputate eget, arcu. In enim justo, rhoncus ut, imperdiet a,
-        venenatis vitae, justo.</p>
+      <h3>Hola! 👋</h3>
+      <p>blablablabla</p>
     </div>
   </section>
 
