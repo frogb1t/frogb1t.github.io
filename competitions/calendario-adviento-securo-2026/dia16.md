@@ -1,6 +1,6 @@
 ---
 layout: challenge
-title: "Day 16 · "
+title: "Day 16 · Interferencias en la comunicación con el polo norte"
 date: 2026-12-16
 category: web
 difficulty: easy
