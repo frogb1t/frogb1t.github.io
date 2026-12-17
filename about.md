@@ -17,7 +17,7 @@ certifications: []
     <div class="about-copy">
       <span class="about-eyebrow">01 / about</span>
       <h2>about me</h2>
-      <h3>Hola! 👋</h3>
+      <h3>Hola! <span class="about-wave" aria-hidden="true">👋</span></h3>
       <p>blablablabla</p>
     </div>
   </section>
@@ -133,6 +133,18 @@ certifications: []
     color: #888;
     font-size: .9rem;
     line-height: 1.8;
+  }
+  .about-wave {
+    display: inline-block;
+    margin-left: .08em;
+    transform-origin: 70% 70%;
+    animation: about-wave 2.4s ease-in-out 0.4s infinite;
+    will-change: transform;
+  }
+  @keyframes about-wave {
+    0%, 60%, 100% { transform: rotate(0deg); }
+    10%, 30%, 50% { transform: rotate(14deg); }
+    20%, 40% { transform: rotate(-8deg); }
   }
   .about-certifications { padding: 0 0 2.5rem; }
   .about-certifications-heading { margin-bottom: 1rem; }
@@ -275,6 +287,7 @@ certifications: []
   }
   @media (prefers-reduced-motion: reduce) {
     .about-status span { animation: none; }
+    .about-wave { animation: none; }
     .about-social-link,
     .about-social-arrow,
     .about-certification-card { transition: none; }
