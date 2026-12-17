@@ -129,6 +129,9 @@ certifications: []
     font-weight: 600;
     letter-spacing: -.02em;
   }
+  .about-copy h3 {
+    font-size: 1.04rem;
+  }
   .about-copy p {
     color: #888;
     font-size: .9rem;
@@ -136,6 +139,7 @@ certifications: []
   }
   .about-wave {
     display: inline-block;
+    font-size: 1.15em;
     margin-left: .08em;
     transform-origin: 70% 70%;
     animation: about-wave 2.4s ease-in-out 0.4s infinite;
