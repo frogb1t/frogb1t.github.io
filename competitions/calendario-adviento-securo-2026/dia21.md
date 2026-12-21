@@ -43,10 +43,10 @@ Para poder crearnos un documento deberemos realizar una solicitud por el método
 
 Para crear bloques en nuestro documento podremos enviar una solicitud por el método `POST` al endpoint `/api/documents/<id>/bloques` con el siguiente contenido en el cuerpo de la solicitud en JSON:
 
->[!IMPORTANT]
+>[!important]
 > Recuerda también que cada solicitud debemos de indicar encabezado `X-Token` con el token devuelvo cuando creamos el documento.
 
->[!IMPORTANT]
+>[!important]
 > `id` debemos de poner el valor devuelto cuando creamos el documento.
 
 ```json
@@ -57,7 +57,7 @@ Para crear bloques en nuestro documento podremos enviar una solicitud por el mé
 
 Para leer el documento de un bloque podremos enviar una solicitud por el método `GET` al endpoint `/api/documentos/<id>` y esto devolverá un JSON con los bloques creados.
 
->![IMPORTANT]
+>[!important]
 > Recuerda también que cada solicitud debemos de indicar encabezado `X-Token` con el token devuelvo cuando creamos el documento.
 
 Sabiendo toda esta información vamos a probarlo:
