@@ -57,7 +57,7 @@ Para crear bloques en nuestro documento podremos enviar una solicitud por el mé
 
 Para leer el documento de un bloque podremos enviar una solicitud por el método `GET` al endpoint `/api/documentos/<id>` y esto devolverá un JSON con los bloques creados.
 
->[!IMPORTANT]
+>![IMPORTANT]
 > Recuerda también que cada solicitud debemos de indicar encabezado `X-Token` con el token devuelvo cuando creamos el documento.
 
 Sabiendo toda esta información vamos a probarlo:
