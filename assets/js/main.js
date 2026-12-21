@@ -136,24 +136,39 @@ function initCallouts() {
     if (!first) return;
 
     var text = (first.textContent || '').replace(/^\s+/, '');
-    var match = text.match(/^(\[!(note|tip|warning|success)\][+-]?)(?:\s+(.+))?$/i);
+    var match = text.match(/^\[!(note|tip|warning|success)\][+-]?/i);
     if (!match) return;
 
-    var type = match[2].toLowerCase();
-    var customTitle = match[3] ? match[3].trim() : '';
+    var type = match[1].toLowerCase();
 
     blockquote.classList.add('callout', 'callout-' + type);
 
-    if (customTitle) {
-      first.textContent = customTitle;
-      first.className = 'callout-title';
-    } else {
-      first.remove();
-      var title = document.createElement('div');
-      title.className = 'callout-title';
-      title.textContent = names[type];
-      blockquote.insertBefore(title, blockquote.firstChild);
+    var removed = false;
+    function removeMarker(node) {
+      if (removed) return;
+      for (var i = 0; i < node.childNodes.length; i++) {
+        var child = node.childNodes[i];
+        if (child.nodeType === Node.TEXT_NODE) {
+          var marker = child.textContent.match(/^\s*\[!(?:note|tip|warning|success)\][+-]?/i);
+          if (!marker) continue;
+          child.textContent = child.textContent.slice(marker[0].length).replace(/^[\s\u00a0]*[\r\n]+[\s\u00a0]*|^[\s\u00a0]+/, '');
+          removed = true;
+          return;
+        }
+        removeMarker(child);
+        if (removed) return;
+      }
     }
+    removeMarker(first);
+
+    if (!first.textContent.trim()) {
+      first.remove();
+    }
+
+    var title = document.createElement('div');
+    title.className = 'callout-title';
+    title.textContent = names[type];
+    blockquote.insertBefore(title, blockquote.firstChild);
   });
 }
 
