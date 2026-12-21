@@ -117,6 +117,46 @@ function buildToc() {
   updateActive();
 }
 
+// ── Markdown callouts ────────────────────────────
+function initCallouts() {
+  var prose = document.getElementById('prose-content');
+  if (!prose) return;
+
+  var names = {
+    note: 'nota',
+    tip: 'consejo',
+    warning: 'advertencia',
+    success: 'completado'
+  };
+
+  prose.querySelectorAll('blockquote').forEach(function(blockquote) {
+    if (blockquote.classList.contains('callout')) return;
+
+    var first = blockquote.firstElementChild;
+    if (!first) return;
+
+    var text = (first.textContent || '').replace(/^\s+/, '');
+    var match = text.match(/^(\[!(note|tip|warning|success)\][+-]?)(?:\s+(.+))?$/i);
+    if (!match) return;
+
+    var type = match[2].toLowerCase();
+    var customTitle = match[3] ? match[3].trim() : '';
+
+    blockquote.classList.add('callout', 'callout-' + type);
+
+    if (customTitle) {
+      first.textContent = customTitle;
+      first.className = 'callout-title';
+    } else {
+      first.remove();
+      var title = document.createElement('div');
+      title.className = 'callout-title';
+      title.textContent = names[type];
+      blockquote.insertBefore(title, blockquote.firstChild);
+    }
+  });
+}
+
 // ── Highlight.js + code headers + copy ───────────
 document.addEventListener('DOMContentLoaded', function() {
   document.querySelectorAll('[data-history-back]').forEach(function(link) {
@@ -147,6 +187,8 @@ document.addEventListener('DOMContentLoaded', function() {
   initSearch();
   // TOC on post pages
   buildToc();
+  // Markdown callouts
+  initCallouts();
 });
 
 function injectCodeHeaders() {

@@ -258,6 +258,67 @@ body.sb-off .site-main   { padding-left: 3rem; }
   margin: 0; padding-left: 1rem;
   border-left: 2px solid #333; color: #999;
 }
+.prose blockquote.callout {
+  --callout-accent: #777;
+  margin: 1.2rem 0;
+  padding: .8rem 1rem;
+  border: 1px solid #252525;
+  border-left: 2px solid var(--callout-accent);
+  border-radius: 3px;
+  background: #101010;
+  color: #aaa;
+}
+.prose blockquote.callout-note {
+  --callout-accent: #89b4d8;
+}
+.prose blockquote.callout-tip {
+  --callout-accent: #a6d189;
+}
+.prose blockquote.callout-warning {
+  --callout-accent: #e5c07b;
+}
+.prose blockquote.callout-success {
+  --callout-accent: #98c379;
+}
+.prose .callout-title {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin-bottom: .45rem;
+  color: #ddd;
+  font-family: var(--mono);
+  font-size: .78rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-transform: lowercase;
+}
+.prose blockquote.callout p.callout-title {
+  margin-bottom: .45rem;
+}
+.prose .callout-title::before {
+  content: '';
+  width: .38rem;
+  height: .38rem;
+  flex-shrink: 0;
+  border: 1px solid var(--callout-accent);
+  background: var(--callout-accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--callout-accent) 10%, transparent);
+}
+.prose blockquote.callout p {
+  margin-bottom: .55rem;
+}
+.prose blockquote.callout p:last-child {
+  margin-bottom: 0;
+}
+.prose blockquote.callout ul,
+.prose blockquote.callout ol {
+  margin-bottom: .55rem;
+}
+.prose blockquote.callout ul:last-child,
+.prose blockquote.callout ol:last-child {
+  margin-bottom: 0;
+}
 .prose hr { border: none; border-top: 1px solid #222; margin: 2rem 0; }
 .prose table {
   display: block; overflow-x: auto; white-space: nowrap;
