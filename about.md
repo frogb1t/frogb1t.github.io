@@ -73,7 +73,7 @@ certifications: []
         <span class="about-social-arrow" aria-hidden="true">↗</span>
       </a>
       {% endif %}
-      <a class="about-social-link" href="{% if site.author.linkedin %}{{ site.author.linkedin }}{% else %}https://www.linkedin.com/{% endif %}" target="_blank" rel="noopener noreferrer">
+      <a class="about-social-link" href="{% if site.author.linkedin %}<a class="about-social-link" href="{{ site.author.linkedin }}" target="_blank" rel="noopener noreferrer">{% endif %}
         <span class="about-social-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none">
             <path d="M5 8.5V19M5 5.5v.1M10 19v-6a3 3 0 0 1 6 0v6m-6-6v-3m0 3v6M3 3h18v18H3z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
