@@ -1,6 +1,6 @@
 ---
 layout: challenge
-title: "Day 24 · "
+title: "Day 24 · Cinco letras para Nochebuena"
 date: 2026-12-24
 category: web
 difficulty: 
