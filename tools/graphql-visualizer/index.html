@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HckJC6w25URIGdLXIkGe2piUILuyF5XHJMaE0nDwMGM='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-13qLzWC2VHK6YUCAHWgZT1rIZyM4AYf9JjH/l6fSfRs='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0}</style>
@@ -96,13 +96,15 @@ dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;backgro
 [data-skin="minimal"] .ty{color:var(--int)}
 [data-skin="minimal"] .node.on .fr:hover .row-hit{fill:#1c1c1c!important}
 [data-skin="minimal"] .fr:hover .row-hit{fill:#161616!important}
+#xview{margin-top:8px;padding:8px;background:repeating-conic-gradient(#bbb 0 25%,#ddd 0 50%) 0 0/16px 16px;text-align:center}
+#xview canvas{max-width:100%;max-height:45vh;display:block;margin:auto}
 </style>
 <header>
-  <h1>GraphQL Visualizer Introspection</h1>
+  <h1>GraphQL Visualizer Introspection<</h1>
   <select id="skin" aria-label="Estética"><option value="">Automático</option><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="minimal">Minimal</option><option value="bn">Blanco y negro</option><option value="tokyo">Tokyo Night</option><option value="dracula">Dracula</option><option value="nord">Nord</option><option value="solar">Solarized</option><option value="matrix">Matrix</option></select>
   <button id="focus" aria-pressed="false">Enfocar selección</button>
   <button id="extra" aria-pressed="true">Inputs y enums</button>
-  <button id="shot">Copiar imagen</button>
+  <button id="shot">Exportar</button>
   <button id="open" class="pri">Cargar introspección</button>
 </header>
 <div id="status"></div>
@@ -118,6 +120,14 @@ dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;backgro
   <textarea id="src" placeholder='{"data":{"__schema":{ ... }}}' aria-label="JSON de introspección"></textarea>
   <p id="err"></p>
   <div class="row"><button id="load" class="pri">Visualizar</button><button id="copyq">Copiar query de introspección</button><button id="close">Cerrar</button></div>
+</dialog>
+<dialog id="xdlg" aria-labelledby="xtitle">
+  <strong id="xtitle">Exportar imagen</strong>
+  <div class="row"><label for="xbg">Fondo</label>
+    <select id="xbg"><option value="">Sin fondo</option><option value="theme">El de la estética</option><option value="#ffffff">Blanco</option><option value="#000000">Negro</option><option value="custom">Otro color</option></select>
+    <input type="color" id="xcolor" value="#1e293b" aria-label="Color de fondo" hidden></div>
+  <div id="xview"></div>
+  <div class="row"><button id="xcopy" class="pri">Copiar imagen</button><button id="xclose">Cerrar</button></div>
 </dialog>
 <dialog id="jdlg" aria-labelledby="jtitle"></dialog>
 <script>
@@ -393,7 +403,7 @@ function paintNode(c,el){
     if(tag==='rect')p.roundRect(0,0,n('width'),n('height'),n('rx'));
     if(tag==='line'){p.moveTo(n('x1'),n('y1'));p.lineTo(n('x2'),n('y2'))}
     // Minimal no tiene tarjetas: sus rellenos serían un fondo en la imagen
-    if(tag==='rect'&&st.fill!=='none'&&document.documentElement.dataset.skin!=='minimal'){c.fillStyle=st.fill;c.fill(p)}
+    if(tag==='rect'&&st.fill!=='none'&&!c.noCards){c.fillStyle=st.fill;c.fill(p)}
     if(st.stroke!=='none'){
       c.strokeStyle=st.stroke;c.lineWidth=parseFloat(st.strokeWidth);c.globalAlpha*=+st.strokeOpacity;
       c.setLineDash(st.strokeDasharray==='none'?[]:st.strokeDasharray.split(/[ ,]+/).map(parseFloat));
@@ -402,28 +412,55 @@ function paintNode(c,el){
   }
   c.restore();
 }
-function graphImage(){
-  const world=$('world'),box=world.getBBox(),pad=12,w=box.width+pad*2,h=box.height+pad*2;
+const luma=color=>{const [r,g,b]=color.match(/[\d.]+/g).map(Number);return .299*r+.587*g+.114*b};
+function graphImage(bg){
+  const world=$('world'),root=document.documentElement,skin=root.getAttribute('data-skin');
+  const box=world.getBBox(),pad=12,w=box.width+pad*2,h=box.height+pad*2;
   const k=Math.min(2,8192/w,8192/h,Math.sqrt(16e6/(w*h)));
   const cv=document.createElement('canvas');cv.width=Math.ceil(w*k);cv.height=Math.ceil(h*k);
-  const c=cv.getContext('2d');c.scale(k,k);c.translate(pad-box.x,pad-box.y);
+  const c=cv.getContext('2d');
+  c.noCards=skin==='minimal';
+  const fill=bg==='theme'?getComputedStyle(document.body).backgroundColor:bg;
+  if(fill){c.fillStyle=fill;c.fillRect(0,0,cv.width,cv.height)}
+  c.scale(k,k);c.translate(pad-box.x,pad-box.y);
   // la imagen sale sin el resaltado ni el atenuado de la selección
   const marked=[...world.querySelectorAll('.on,.dim')].map(e=>[e,e.getAttribute('class')]);
   marked.forEach(([e])=>e.classList.remove('on','dim'));
-  try{for(const el of world.children)paintNode(c,el)}
-  finally{marked.forEach(([e,v])=>e.setAttribute('class',v))}
+  try{
+    // si el texto no se leería sobre el fondo elegido, se pinta con la paleta clara u oscura
+    if(bg.startsWith('#')){
+      const n=parseInt(bg.slice(1),16),light=luma(`${n>>16},${n>>8&255},${n&255}`)>140;
+      if(light===(luma(getComputedStyle(document.body).color)>140))root.setAttribute('data-skin',light?'claro':'oscuro');
+    }
+    for(const el of world.children)paintNode(c,el);
+  }finally{
+    skin===null?root.removeAttribute('data-skin'):root.setAttribute('data-skin',skin);
+    marked.forEach(([e,v])=>e.setAttribute('class',v));
+  }
   return cv;
 }
+function preview(){
+  const v=$('xbg').value;
+  $('xcolor').hidden=v!=='custom';
+  $('xview').replaceChildren(graphImage(v==='custom'?$('xcolor').value:v));
+  $('xcopy').textContent='Copiar imagen';
+}
 async function copyImage(){
-  const btn=$('shot'),say=m=>{btn.textContent=m;setTimeout(()=>btn.textContent='Copiar imagen',2500)};
-  if(!Object.keys(pos).length)return say('No hay grafo');
+  const btn=$('xcopy'),say=m=>{btn.textContent=m;setTimeout(()=>btn.textContent='Copiar imagen',2500)};
   try{
-    const png=new Promise((ok,ko)=>graphImage().toBlob(b=>b?ok(b):ko(Error('sin imagen'))));
+    const png=new Promise((ok,ko)=>$('xview').firstChild.toBlob(b=>b?ok(b):ko(Error('sin imagen'))));
     await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
     say('Copiada');
   }catch{say('No se pudo copiar')}
 }
-$('shot').onclick=copyImage;
+$('shot').onclick=()=>{
+  const btn=$('shot');
+  if(!Object.keys(pos).length){btn.textContent='No hay grafo';return setTimeout(()=>btn.textContent='Exportar',2500)}
+  preview();$('xdlg').showModal();
+};
+$('xbg').onchange=$('xcolor').oninput=preview;
+$('xcopy').onclick=copyImage;
+$('xclose').onclick=()=>$('xdlg').close();
 $('open').onclick=document.querySelector('[data-open]').onclick=()=>$('dlg').showModal();
 $('close').onclick=()=>$('dlg').close();
 $('load').onclick=()=>submit($('src').value);
