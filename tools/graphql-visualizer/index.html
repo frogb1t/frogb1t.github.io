@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0}</style>
 <title>Mapa de esquema GraphQL</title>
-<meta name="claude:search" content="Visor de introspección GraphQL. Pega o arrastra el JSON de una introspección y explora tipos, campos y argumentos en un grafo interactivo minimalista. Parecido a GraphQL Voyager.">
+<meta name="claude:search" content="Visor de introspección GraphQL. Pega el JSON de una introspección y explora tipos, campos y argumentos en un grafo interactivo minimalista. Parecido a GraphQL Voyager.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* barra arriba; lista | grafo | detalle */
@@ -54,7 +54,6 @@ dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);borde
 dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;background:var(--bg)}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #err{color:var(--inp);min-height:1.4em;margin:6px 0 0}
-body.drag #stage{outline:2px dashed var(--acc);outline-offset:-6px}
 @media (max-width:800px){html,body{height:auto}main{grid-template-columns:minmax(0,1fr)}#stage{height:65vh;order:-1}aside{max-height:50vh}}
 </style>
 <header>
@@ -72,9 +71,8 @@ body.drag #stage{outline:2px dashed var(--acc);outline-offset:-6px}
 </main>
 <dialog id="dlg">
   <strong>Carga tu introspección</strong>
-  <p class="mut">Pega el JSON o elige un archivo (también puedes arrastrarlo a la página). Se procesa solo en tu navegador.</p>
+  <p class="mut">Pega aquí el JSON. Se procesa solo en tu navegador.</p>
   <textarea id="src" placeholder='{"data":{"__schema":{ ... }}}' aria-label="JSON de introspección"></textarea>
-  <input id="file" type="file" accept=".json,application/json">
   <p id="err"></p>
   <div class="row"><button id="load" class="pri">Visualizar</button><button id="copyq">Copiar query de introspección</button><button id="close">Cerrar</button></div>
 </dialog>
@@ -246,7 +244,6 @@ $('open').onclick=()=>$('dlg').showModal();
 $('close').onclick=()=>$('dlg').close();
 $('load').onclick=()=>submit($('src').value);
 $('copyq').onclick=e=>copy(QUERY,e.target);
-$('file').onchange=e=>{e.target.files[0]?.text().then(submit);e.target.value=''};
 $('q').oninput=list;
 $('focus').onclick=()=>{focus=!focus;render(true)};
 $('extra').onclick=()=>{extra=!extra;render(true)};
@@ -264,9 +261,6 @@ addEventListener('keydown',e=>{
   if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}
   const n=e.target.closest?.('.node');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(n.dataset.n)}
 });
-addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});
-addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
-addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');e.dataTransfer.files[0]?.text().then(submit)});
 
 // Esquema de ejemplo
 const T=s=>s.endsWith('!')?{kind:'NON_NULL',ofType:T(s.slice(0,-1))}:s[0]==='['?{kind:'LIST',ofType:T(s.slice(1,-1))}:{name:s};
