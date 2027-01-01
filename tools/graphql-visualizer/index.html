@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-13qLzWC2VHK6YUCAHWgZT1rIZyM4AYf9JjH/l6fSfRs='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VmvdH6REjf1YG1q7vS7boogm0Cs9mjdg0dTszg6M6kw='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0}</style>
@@ -35,7 +35,7 @@ svg{width:100%;height:100%;touch-action:none;cursor:grab;display:block}
 svg text{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--fg)}
 svg .h{font-weight:700;fill:var(--k,var(--obj))}
 svg .t{fill:var(--mut)}
-.node{cursor:pointer}
+.node{cursor:grab}.node:active{cursor:grabbing}
 .node rect{fill:var(--card);stroke:var(--line)}
 .node.on rect{stroke:var(--acc);stroke-width:2}
 .edge{fill:none;stroke:var(--mut);stroke-opacity:.35}
@@ -100,10 +100,11 @@ dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;backgro
 #xview canvas{max-width:100%;max-height:45vh;display:block;margin:auto}
 </style>
 <header>
-  <h1>GraphQL Visualizer Introspection<</h1>
+  <h1>GraphQL Visualizer Introspection</h1>
   <select id="skin" aria-label="Estética"><option value="">Automático</option><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="minimal">Minimal</option><option value="bn">Blanco y negro</option><option value="tokyo">Tokyo Night</option><option value="dracula">Dracula</option><option value="nord">Nord</option><option value="solar">Solarized</option><option value="matrix">Matrix</option></select>
   <button id="focus" aria-pressed="false">Enfocar selección</button>
   <button id="extra" aria-pressed="true">Inputs y enums</button>
+  <button id="tidy">Reordenar</button>
   <button id="shot">Exportar</button>
   <button id="open" class="pri">Cargar introspección</button>
 </header>
@@ -165,6 +166,9 @@ const base=t=>{while(t&&t.ofType)t=t.ofType;return t&&t.name};
 const sig=t=>!t?'?':t.kind==='NON_NULL'?sig(t.ofType)+'!':t.kind==='LIST'?'['+sig(t.ofType)+']':t.name;
 
 let S=null, types=new Map(), roots=[], sel, focus=false, extra=true, pos=Object.create(null), view={x:20,y:20,k:1};
+// posiciones movidas a mano: las del mapa completo y las de la vista enfocada
+let custom=new Map(), focusCustom=new Map();
+const moves=()=>focus?focusCustom:custom;
 
 const NAME=/^[_A-Za-z][_0-9A-Za-z]*$/;
 const KINDS=['SCALAR','OBJECT','INTERFACE','UNION','ENUM','INPUT_OBJECT'];
@@ -195,8 +199,7 @@ function parse(text){
 function load(s){
   S=s;types=new Map(s.types.filter(t=>!t.name.startsWith('__')).map(t=>[t.name,t]));
   roots=[s.queryType,s.mutationType,s.subscriptionType].map(r=>r?.name).filter(n=>types.has(n));
-  sel=roots[0]||[...types.keys()][0];
-  focus=graphTypes().length>50;
+  sel=null;focus=false;custom=new Map();focusCustom=new Map();
   $('q').value='';render(true);
 }
 const members=t=>t.fields||t.inputFields||[];
@@ -272,6 +275,7 @@ function layout(nodes){
     for(const n of col){const h=height(n);if(y>1600){y=0;x+=W+50}pos[n.name]={x,y,h,t:n};y+=h+24}
     x+=W+110;
   }
+  for(const [n,p] of moves())if(pos[n])Object.assign(pos[n],p);
 }
 function draw(){
   layout(graphTypes());
@@ -279,7 +283,9 @@ function draw(){
   const near=new Set([sel]);
   for(const n in pos)for(const l of links(pos[n].t)){if(n===sel)near.add(l.to);if(l.to===sel)near.add(n)}
   const hasSel=!!pos[sel];
-  for(const n in pos){
+  // las movidas a mano se pintan encima, la última arriba del todo
+  const order=[...moves().keys()];
+  for(const n of Object.keys(pos).sort((a,b)=>order.indexOf(a)-order.indexOf(b))){
     const a=pos[n],seen=new Set();
     for(const l of links(a.t)){
       const b=pos[l.to],key=l.to+l.row;if(!b||l.to===n||seen.has(key))continue;seen.add(key);
@@ -304,9 +310,10 @@ function draw(){
 const apply=()=>$('world').setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.k})`);
 function fit(min=.05){
   const p=Object.values(pos);if(!p.length)return;
-  const w=Math.max(...p.map(n=>n.x+W)),h=Math.max(...p.map(n=>n.y+n.h)),r=$('svg').getBoundingClientRect();
+  const x0=Math.min(...p.map(n=>n.x)),y0=Math.min(...p.map(n=>n.y));
+  const w=Math.max(...p.map(n=>n.x+W))-x0,h=Math.max(...p.map(n=>n.y+n.h))-y0,r=$('svg').getBoundingClientRect();
   const k=Math.max(min,Math.min(1,(r.width-40)/w,(r.height-60)/h));
-  view={k,x:Math.max(20,(r.width-w*k)/2),y:20};apply();
+  view={k,x:Math.max(20,(r.width-w*k)/2)-x0*k,y:20-y0*k};apply();
 }
 const link=t=>{const n=base(t);return types.has(n)?h('button',{class:'ty','data-n':n},sig(t)):sig(t)};
 const joined=a=>a.map((x,i)=>[i?', ':'',x]);
@@ -323,7 +330,7 @@ function example(root,f){
   return `${op} ${f.name}${vars?`(${vars})`:''} {\n  ${f.name}${args?`(${args})`:''}${set}\n}`;
 }
 function detail(){
-  const t=types.get(sel);if(!t){$('detail').replaceChildren();return}
+  const t=types.get(sel);if(!t){$('detail').replaceChildren(...(S?[h('p',{class:'mut'},'Haz clic en un tipo para ver sus detalles.')]:[]));return}
   const isRoot=roots.includes(sel);
   const items=(t.kind==='UNION'?t.possibleTypes:t.kind==='ENUM'?t.enumValues:members(t))||[];
   const rel=(label,a)=>a?.length?h('p',null,label+': ',joined(a.map(link))):null;
@@ -358,12 +365,18 @@ function render(refit){
 }
 function select(n){
   if(!types.has(n))return;
-  const before=pos[n],anchor=before?n:sel,old=pos[anchor];sel=n;
+  const before=pos[n],anchor=before?n:sel,old=pos[anchor];
+  if(n!==sel)focusCustom=new Map();
+  sel=n;
   if(['ENUM','INPUT_OBJECT'].includes(types.get(n).kind))extra=true;
   render(false);
   const now=pos[anchor];
   if(old&&now){view.x+=(old.x-now.x)*view.k;view.y+=(old.y-now.y)*view.k;apply()}
   if(focus&&!before)fit(.45);
+}
+function deselect(){
+  if(!sel)return;
+  const refit=focus;sel=null;focus=false;render(refit);
 }
 function copy(text,btn){
   const old=btn.textContent,done=m=>{btn.textContent=m;setTimeout(()=>btn.textContent=old,1500)};
@@ -383,7 +396,8 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-type-json]'))return inspect(sel);
   const fr=e.target.closest('[data-f]');
   if(fr){const node=fr.closest('.node'),name=node?node.dataset.n:sel,i=+fr.dataset.f;if(node)select(name);return inspect(name,i)}
-  const n=e.target.closest('[data-n]');if(n)select(n.dataset.n);
+  const n=e.target.closest('[data-n]');if(n)return select(n.dataset.n);
+  if(e.target.closest('#svg'))deselect();
 });
 function paintNode(c,el){
   if(el.classList.contains('row-hit'))return;
@@ -466,7 +480,11 @@ $('close').onclick=()=>$('dlg').close();
 $('load').onclick=()=>submit($('src').value);
 $('copyq').onclick=e=>copy(QUERY,e.target);
 $('q').oninput=list;
-$('focus').onclick=()=>{focus=!focus;render(true)};
+$('focus').onclick=e=>{
+  if(!sel){e.target.textContent='Selecciona un tipo';return setTimeout(()=>e.target.textContent='Enfocar selección',2000)}
+  focus=!focus;render(true);
+};
+$('tidy').onclick=()=>{moves().clear();render(true)};
 $('extra').onclick=()=>{extra=!extra;render(true)};
 $('fit').onclick=()=>fit();
 function zoom(f,cx,cy){const k=Math.min(2,Math.max(.05,view.k*f)),r=k/view.k;view.x=cx-(cx-view.x)*r;view.y=cy-(cy-view.y)*r;view.k=k;apply()}
@@ -474,8 +492,22 @@ const mid=f=>{const r=$('svg').getBoundingClientRect();zoom(f,r.width/2,r.height
 $('zin').onclick=()=>mid(1.25);$('zout').onclick=()=>mid(.8);
 $('svg').addEventListener('wheel',e=>{e.preventDefault();const r=$('svg').getBoundingClientRect();zoom(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 let drag=null,moved=false;
-$('svg').addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=false});
-addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<4)return;moved=true;view.x+=dx;view.y+=dy;drag={x:e.clientX,y:e.clientY};apply()});
+$('svg').addEventListener('pointerdown',e=>{
+  moved=false;
+  if(e.button!==0)return;
+  drag={x:e.clientX,y:e.clientY,node:e.target.closest('.node')?.dataset.n};
+});
+addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!moved&&Math.hypot(dx,dy)<4)return;
+  const n=drag.node;
+  if(n){
+    const store=moves(),p={x:pos[n].x+dx/view.k,y:pos[n].y+dy/view.k};
+    store.delete(n);store.set(n,p);draw();
+  }else{view.x+=dx;view.y+=dy;apply()}
+  moved=true;drag={x:e.clientX,y:e.clientY,node:n};
+});
 addEventListener('pointerup',()=>{drag=null;setTimeout(()=>moved=false)});
 addEventListener('pointercancel',()=>drag=null);
 addEventListener('keydown',e=>{
