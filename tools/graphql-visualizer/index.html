@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mLnQQMbhtWP6oGmDVRBmk3v/NsBjhtWEc/xitmdFzTU='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/3+jpa/Xl814/XMdU8E9kwV25R95qzEyqNRdSAQH6yU='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0}</style>
@@ -9,9 +9,9 @@
 <meta name="claude:search" content="Visor de introspección GraphQL. Pega el JSON de una introspección y explora tipos, campos y argumentos en un grafo interactivo minimalista. Parecido a GraphQL Voyager.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--fg:#161a22;--mut:#667085;--line:#dde1e8;--acc:#3b5bdb;--obj:#3b5bdb;--int:#0b8a6f;--inp:#b25e09;--enu:#8a3fb5}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#181c25;--fg:#e7eaf0;--mut:#949db0;--line:#2a303d;--acc:#8ea2ff;--obj:#8ea2ff;--int:#4fd1b0;--inp:#f0a95a;--enu:#cf94ef;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1218;--card:#181c25;--fg:#e7eaf0;--mut:#949db0;--line:#2a303d;--acc:#8ea2ff;--obj:#8ea2ff;--int:#4fd1b0;--inp:#f0a95a;--enu:#cf94ef;color-scheme:dark}
+:root{--bg:#f6f7f9;--card:#fff;--fg:#161a22;--mut:#667085;--line:#dde1e8;--acc:#3b5bdb;--obj:#3b5bdb;--int:#0b8a6f;--inp:#b25e09;--enu:#8a3fb5;--jk:#1d4ed8;--js:#0a7a43;--jn:#a94f00;--jb:#8a2fb0;--jp:#667085}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#181c25;--fg:#e7eaf0;--mut:#949db0;--line:#2a303d;--acc:#8ea2ff;--obj:#8ea2ff;--int:#4fd1b0;--inp:#f0a95a;--enu:#cf94ef;--jk:#8ab4ff;--js:#7ddc9a;--jn:#f5b267;--jb:#d99bf5;--jp:#949db0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1218;--card:#181c25;--fg:#e7eaf0;--mut:#949db0;--line:#2a303d;--acc:#8ea2ff;--obj:#8ea2ff;--int:#4fd1b0;--inp:#f0a95a;--enu:#cf94ef;--jk:#8ab4ff;--js:#7ddc9a;--jn:#f5b267;--jb:#d99bf5;--jp:#949db0;color-scheme:dark}
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;box-sizing:border-box;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 *{box-sizing:border-box}
@@ -60,6 +60,7 @@ h2{font-size:18px;margin:0;overflow-wrap:anywhere}
 pre{background:var(--bg);padding:8px;border-radius:6px;overflow:auto;font-size:12px}
 dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;width:min(620px,92vw)}
 dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;background:var(--bg)}
+.jk{color:var(--jk)}.js{color:var(--js)}.jn{color:var(--jn)}.jb{color:var(--jb);font-weight:600}.jp{color:var(--jp)}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #err{color:var(--inp);min-height:1.4em;margin:6px 0 0}
 @media (max-width:800px){html,body{height:auto}main{grid-template-columns:minmax(0,1fr)}#stage{height:65vh;order:-1}aside{max-height:50vh}}
@@ -159,6 +160,19 @@ function load(s){
 const members=t=>t.fields||t.inputFields||[];
 const keyOf=t=>t.kind==='ENUM'?'enumValues':t.kind==='UNION'?'possibleTypes':t.fields?'fields':'inputFields';
 let prefix='__schema', current=[];
+const TOKEN=/("(?:\\.|[^"\\])*")(\s*:)?|(true|false|null)|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([{}\[\],:])/g;
+function paint(text){
+  const out=[];let last=0;
+  const span=(c,s)=>h('span',{class:c},s);
+  for(const m of text.matchAll(TOKEN)){
+    out.push(text.slice(last,m.index));last=m.index+m[0].length;
+    const [,str,colon,lit,num,punct]=m;
+    if(str)out.push(span(colon?'jk':'js',str),colon?span('jp',colon):'');
+    else out.push(span(lit?'jb':num?'jn':'jp',lit||num||punct));
+  }
+  out.push(text.slice(last));
+  return out;
+}
 function inspect(name,i){
   const t=types.get(name),key=keyOf(t),f=i==null?null:(t[key]||[])[i];
   const path=`${prefix}.types[${S.types.indexOf(t)}]`+(f?`.${key}[${i}]`:'');
@@ -171,10 +185,10 @@ function inspect(name,i){
       if(k==='args')return v.map(a=>`${a.name}: ${sig(a.type)}${a.defaultValue!=null?' = '+a.defaultValue:''}${a.description?'  // '+a.description:''}`).join('\n');
       return v.length+' elementos: '+v.map(x=>x.name).join(', ');
     }
-    return typeof v==='object'?json(v):String(v);
+    return typeof v==='object'?paint(json(v)):String(v);
   };
   current=[json(o),json(t)];
-  const block=(n,label,open)=>h('details',{open},h('summary',null,label),h('button',{'data-copy':n},'Copiar JSON'),h('pre',null,current[n]));
+  const block=(n,label,open)=>h('details',{open},h('summary',null,label),h('button',{'data-copy':n},'Copiar JSON'),h('pre',null,paint(current[n])));
   $('jdlg').replaceChildren(...[
     h('h2',{id:'jtitle'},f?name+'.'+f.name:name),h('div',{class:'mut'},'Ubicación: '+path),
     h('dl',null,Object.entries(o).map(([k,v])=>[h('dt',null,k),h('dd',null,val(k,v))])),
