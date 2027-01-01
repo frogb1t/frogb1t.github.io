@@ -42,6 +42,13 @@ svg .t{fill:var(--mut)}
 .edge{fill:none;stroke:var(--mut);stroke-opacity:.35}
 .edge.on{stroke:var(--acc);stroke-opacity:1;stroke-width:1.6}
 .dim{opacity:.45}
+.row-hit{fill:transparent!important;stroke:none!important}.fr:hover .row-hit{fill:var(--bg)!important}
+.fname{border:0;background:none;padding:0;font:inherit;font-weight:700;text-decoration:underline dotted}
+.fname.dep{text-decoration:line-through}
+#jdlg{width:min(760px,94vw);max-height:90vh}
+#jdlg dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:10px 0;overflow-wrap:anywhere}
+#jdlg dt{color:var(--mut)}#jdlg dd{margin:0;font-family:ui-monospace,monospace;font-size:12px;white-space:pre-wrap}
+#jdlg pre{max-height:40vh}summary{cursor:pointer;margin-top:8px}
 #zoom{position:absolute;right:8px;bottom:8px;display:flex;gap:4px}
 h2{font-size:18px;margin:0;overflow-wrap:anywhere}
 .mut{color:var(--mut)}
@@ -76,6 +83,7 @@ dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;backgro
   <p id="err"></p>
   <div class="row"><button id="load" class="pri">Visualizar</button><button id="copyq">Copiar query de introspección</button><button id="close">Cerrar</button></div>
 </dialog>
+<dialog id="jdlg" aria-labelledby="jtitle"></dialog>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -120,6 +128,28 @@ function load(s){
   $('q').value='';render(true);
 }
 const members=t=>t.fields||t.inputFields||[];
+const keyOf=t=>t.kind==='ENUM'?'enumValues':t.kind==='UNION'?'possibleTypes':t.fields?'fields':'inputFields';
+let prefix='__schema', current=[];
+function inspect(name,i){
+  const t=types.get(name),key=keyOf(t),f=i==null?null:(t[key]||[])[i];
+  const path=`${prefix}.types[${S.types.indexOf(t)}]`+(f?`.${key}[${i}]`:'');
+  const o=f||t, json=x=>JSON.stringify(x,null,2);
+  const val=(k,v)=>{
+    if(v===null||v===undefined)return 'null';
+    if(k==='type')return sig(v);
+    if(Array.isArray(v)){
+      if(!v.length)return '[] (vacío)';
+      if(k==='args')return v.map(a=>`${a.name}: ${sig(a.type)}${a.defaultValue!=null?' = '+a.defaultValue:''}${a.description?'  // '+a.description:''}`).join('\n');
+      return v.length+' elementos: '+v.map(x=>x.name).join(', ');
+    }
+    return typeof v==='object'?json(v):String(v);
+  };
+  current=[json(o),json(t)];
+  const block=(n,label,open)=>`<details ${open?'open':''}><summary>${label}</summary><button data-copy="${n}">Copiar JSON</button><pre>${esc(current[n])}</pre></details>`;
+  $('jdlg').innerHTML=`<h2 id="jtitle">${esc(f?name+'.'+f.name:name)}</h2><div class="mut">Ubicación: ${esc(path)}</div><dl>${Object.entries(o).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(val(k,v))}</dd>`).join('')}</dl>${block(0,f?'JSON del campo':'JSON del objeto '+esc(name),true)}${f?block(1,'JSON del objeto completo: '+esc(name),false):''}<div class="row"><button data-jclose>Cerrar</button></div>`;
+  if(!$('jdlg').open)$('jdlg').showModal();
+  $('jdlg').scrollTop=0;
+}
 function graphTypes(){
   return [...types.values()].filter(t=>t.kind!=='SCALAR'&&(extra||!['ENUM','INPUT_OBJECT'].includes(t.kind)));
 }
@@ -168,7 +198,7 @@ function draw(){
       edges+=`<path class="edge ${on?'on':hasSel?'dim':''}" d="M${x1} ${y1}C${c1} ${y1} ${c2} ${y2} ${x2} ${y2}"/>`;
     }
     const rows=rowsOf(a.t);
-    let body=rows.slice(0,MAX).map((f,i)=>{const ty=f.type?cut(sig(f.type),16):'';return `<text x="10" y="${42+ROW*i}">${esc(cut(f.name,30-ty.length))}</text><text class="t" x="${W-10}" y="${42+ROW*i}" text-anchor="end">${esc(ty)}</text>`}).join('');
+    let body=rows.slice(0,MAX).map((f,i)=>{const ty=f.type?cut(sig(f.type),16):'';return `<g class="fr" data-f="${i}"><rect class="row-hit" x="1" y="${29+ROW*i}" width="${W-2}" height="${ROW}"/><text x="10" y="${42+ROW*i}">${esc(cut(f.name,30-ty.length))}</text><text class="t" x="${W-10}" y="${42+ROW*i}" text-anchor="end">${esc(ty)}</text></g>`}).join('');
     if(rows.length>MAX)body+=`<text class="t" x="10" y="${42+ROW*MAX}">+ ${rows.length-MAX} más</text>`;
     nodes+=`<g class="node ${a.t.kind} ${n===sel?'on':''} ${hasSel&&!near.has(n)?'dim':''}" data-n="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}" transform="translate(${a.x} ${a.y})"><rect width="${W}" height="${a.h}" rx="8"/><text class="h" x="10" y="19">${esc(cut(n,32))}</text><line x1="0" y1="28" x2="${W}" y2="28" stroke="var(--line)"/>${body}</g>`;
   }
@@ -203,7 +233,8 @@ function detail(){
   h+=rel('Implementa',t.interfaces)+rel('Tipos posibles',t.possibleTypes);
   const used=[...types.values()].filter(o=>o.name!==sel&&links(o).some(l=>l.to===sel)).map(o=>({kind:'OBJECT',name:o.name}));
   h+=rel('Usado en',used);
-  h+=list.map((f,i)=>`<div class="f"><span class="${f.isDeprecated?'dep':''}">${esc(f.name)}</span>${f.args?.length?'('+f.args.map(a=>esc(a.name)+': '+link(a.type)).join(', ')+')':''}${f.type?': '+link(f.type):''}${f.description?`<p>${esc(f.description)}</p>`:''}${f.isDeprecated?`<p>Obsoleto: ${esc(f.deprecationReason)}</p>`:''}${isRoot?`<div><button data-ex="${i}">Copiar operación</button></div>`:''}</div>`).join('');
+  h=h.replace('</h2>','</h2><button data-type-json>Ver JSON del objeto</button>');
+  h+=(t.kind==='UNION'?t.possibleTypes||[]:list).map((f,i)=>`<div class="f"><button class="fname ${f.isDeprecated?'dep':''}" data-f="${i}">${esc(f.name)}</button>${f.args?.length?'('+f.args.map(a=>esc(a.name)+': '+link(a.type)).join(', ')+')':''}${f.type&&t.kind!=='UNION'?': '+link(f.type):''}${f.description?`<p>${esc(f.description)}</p>`:''}${f.isDeprecated?`<p>Obsoleto: ${esc(f.deprecationReason)}</p>`:''}${isRoot?`<div><button data-ex="${i}">Copiar operación</button></div>`:''}</div>`).join('');
   $('detail').innerHTML=h;
 }
 function list(){
@@ -232,13 +263,19 @@ function copy(text,btn){
   navigator.clipboard?navigator.clipboard.writeText(text).then(()=>done('Copiado'),fail):fail();
 }
 function submit(text){
-  try{const s=parse(text);example_=false;load(s);$('err').textContent='';$('dlg').close()}
+  try{const s=parse(text);prefix=JSON.parse(text).data?'data.__schema':'__schema';example_=false;load(s);$('err').textContent='';$('dlg').close()}
   catch(e){$('err').textContent=e.message;if(!$('dlg').open)$('dlg').showModal()}
 }
 document.addEventListener('click',e=>{
   const ex=e.target.closest('[data-ex]');
   if(ex)return copy(example(sel,members(types.get(sel))[ex.dataset.ex]),ex);
-  const n=e.target.closest('[data-n]');if(n&&!moved)select(n.dataset.n);
+  if(e.target.closest('[data-jclose]'))return $('jdlg').close();
+  const c=e.target.closest('[data-copy]');if(c)return copy(current[c.dataset.copy],c);
+  if(moved)return;
+  if(e.target.closest('[data-type-json]'))return inspect(sel);
+  const fr=e.target.closest('[data-f]');
+  if(fr){const node=fr.closest('.node'),name=node?node.dataset.n:sel,i=+fr.dataset.f;if(node)select(name);return inspect(name,i)}
+  const n=e.target.closest('[data-n]');if(n)select(n.dataset.n);
 });
 $('open').onclick=()=>$('dlg').showModal();
 $('close').onclick=()=>$('dlg').close();
