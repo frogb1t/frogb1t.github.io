@@ -1,13 +1,11 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/3+jpa/Xl814/XMdU8E9kwV25R95qzEyqNRdSAQH6yU='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tDZsJ6XcehOpssM96TW307q8auIXPISlmFZ1vEM5rWI='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0}</style>
 <title>GraphQL Visualizer Introspection</title>
-<meta name="claude:search" content="Visor de introspección GraphQL. Pega el JSON de una introspección y explora tipos, campos y argumentos en un grafo interactivo minimalista. Parecido a GraphQL Voyager.">
-<meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#161a22;--mut:#667085;--line:#dde1e8;--acc:#3b5bdb;--obj:#3b5bdb;--int:#0b8a6f;--inp:#b25e09;--enu:#8a3fb5;--jk:#1d4ed8;--js:#0a7a43;--jn:#a94f00;--jb:#8a2fb0;--jp:#667085}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#181c25;--fg:#e7eaf0;--mut:#949db0;--line:#2a303d;--acc:#8ea2ff;--obj:#8ea2ff;--int:#4fd1b0;--inp:#f0a95a;--enu:#cf94ef;--jk:#8ab4ff;--js:#7ddc9a;--jn:#f5b267;--jb:#d99bf5;--jp:#949db0;color-scheme:dark}}
@@ -17,7 +15,7 @@ body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif;di
 *{box-sizing:border-box}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:12px}
 h1{font-size:16px;margin:0 auto 0 0}
-button,input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button,input,textarea,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
 button{cursor:pointer}button:hover{border-color:var(--acc)}
 button.pri{background:var(--acc);color:var(--card);border-color:var(--acc)}
 button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
@@ -66,9 +64,25 @@ dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;backgro
 @media (max-width:800px){html,body{height:auto}main{grid-template-columns:minmax(0,1fr)}#stage{height:65vh;order:-1}aside{max-height:50vh}}
 #empty{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--mut)}
 [hidden]{display:none!important}
+:root:root[data-skin="claro"]{--bg:#f6f7f9;--card:#fff;--fg:#161a22;--mut:#667085;--line:#dde1e8;--acc:#3b5bdb;--obj:#3b5bdb;--int:#0b8a6f;--inp:#b25e09;--enu:#8a3fb5;--jk:#1d4ed8;--js:#0a7a43;--jn:#a94f00;--jb:#8a2fb0;--jp:#667085;color-scheme:light}
+:root:root[data-skin="oscuro"]{--bg:#0f1218;--card:#181c25;--fg:#e7eaf0;--mut:#949db0;--line:#2a303d;--acc:#8ea2ff;--obj:#8ea2ff;--int:#4fd1b0;--inp:#f0a95a;--enu:#cf94ef;--jk:#8ab4ff;--js:#7ddc9a;--jn:#f5b267;--jb:#d99bf5;--jp:#949db0;color-scheme:dark}
+:root:root[data-skin="bn"]{--bg:#fff;--card:#fff;--fg:#000;--mut:#555;--line:#bbb;--acc:#000;--obj:#000;--int:#000;--inp:#000;--enu:#000;--jk:#000;--js:#444;--jn:#222;--jb:#000;--jp:#666;color-scheme:light}
+:root:root[data-skin="tokyo"]{--bg:#16161e;--card:#1a1b26;--fg:#c0caf5;--mut:#8089b3;--line:#2f3549;--acc:#7aa2f7;--obj:#7aa2f7;--int:#73daca;--inp:#ff9e64;--enu:#bb9af7;--jk:#7aa2f7;--js:#9ece6a;--jn:#ff9e64;--jb:#bb9af7;--jp:#89ddff;color-scheme:dark}
+:root:root[data-skin="dracula"]{--bg:#21222c;--card:#282a36;--fg:#f8f8f2;--mut:#9aa5ce;--line:#44475a;--acc:#bd93f9;--obj:#bd93f9;--int:#50fa7b;--inp:#ffb86c;--enu:#ff79c6;--jk:#8be9fd;--js:#f1fa8c;--jn:#bd93f9;--jb:#ff79c6;--jp:#9aa5ce;color-scheme:dark}
+:root:root[data-skin="nord"]{--bg:#2e3440;--card:#3b4252;--fg:#eceff4;--mut:#b4bccd;--line:#4c566a;--acc:#88c0d0;--obj:#88c0d0;--int:#a3be8c;--inp:#ebcb8b;--enu:#c9a6c2;--jk:#8fbcbb;--js:#a3be8c;--jn:#d8a08c;--jb:#c9a6c2;--jp:#b4bccd;color-scheme:dark}
+:root:root[data-skin="solar"]{--bg:#eee8d5;--card:#fdf6e3;--fg:#073642;--mut:#586e75;--line:#d6ceb5;--acc:#1f6fa8;--obj:#1f6fa8;--int:#1f7a72;--inp:#a4511a;--enu:#6c71c4;--jk:#1f6fa8;--js:#5f6d00;--jn:#a4511a;--jb:#b02a6f;--jp:#586e75;color-scheme:light}
+:root:root[data-skin="matrix"]{--bg:#000;--card:#07110a;--fg:#c8ffd4;--mut:#63b878;--line:#14401f;--acc:#39ff6a;--obj:#39ff6a;--int:#00e5c0;--inp:#d4ff4f;--enu:#9dffb0;--jk:#39ff6a;--js:#c8ffd4;--jn:#d4ff4f;--jb:#00e5c0;--jp:#63b878;color-scheme:dark}
+[data-skin="bn"] .INTERFACE .dot,[data-skin="bn"] .dot.INTERFACE,[data-skin="bn"] .dot.UNION{background:transparent;border:2px solid var(--fg)}
+[data-skin="bn"] .dot.INPUT_OBJECT,[data-skin="bn"] .dot.ENUM{border-radius:0}
+[data-skin="bn"] .dot.ENUM{background:transparent;border:2px solid var(--fg)}
+[data-skin="bn"] .node.INTERFACE rect:not(.row-hit),[data-skin="bn"] .node.UNION rect:not(.row-hit){stroke-dasharray:6 3}
+[data-skin="bn"] .node.INPUT_OBJECT rect:not(.row-hit),[data-skin="bn"] .node.ENUM rect:not(.row-hit){stroke-dasharray:2 3}
+[data-skin="tokyo"] h1,[data-skin="matrix"] h1{color:var(--acc)}
+[data-skin="matrix"] body{font-family:ui-monospace,Menlo,Consolas,monospace}
 </style>
 <header>
-  <h1>Mapa de esquema GraphQL</h1>
+  <h1>GraphQL Visualizer Introspection</h1>
+  <select id="skin" aria-label="Estética"><option value="">Automático</option><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="bn">Blanco y negro</option><option value="tokyo">Tokyo Night</option><option value="dracula">Dracula</option><option value="nord">Nord</option><option value="solar">Solarized</option><option value="matrix">Matrix</option></select>
   <button id="focus" aria-pressed="false">Enfocar selección</button>
   <button id="extra" aria-pressed="false">Inputs y enums</button>
   <button id="open" class="pri">Cargar introspección</button>
@@ -364,6 +378,13 @@ addEventListener('keydown',e=>{
   if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}
   const n=e.target.closest?.('.node');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(n.dataset.n)}
 });
+
+function setSkin(v){
+  const s=$('skin');s.value=v;if(s.selectedIndex<0)s.value=v='';
+  v?document.documentElement.setAttribute('data-skin',v):document.documentElement.removeAttribute('data-skin');
+}
+$('skin').onchange=e=>{setSkin(e.target.value);try{localStorage.setItem('skin',e.target.value)}catch{}};
+try{setSkin(localStorage.getItem('skin')||'')}catch{}
 
 render(false);
 </script>
