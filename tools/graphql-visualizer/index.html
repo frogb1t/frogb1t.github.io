@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}</style>
+<title>Mapa de esquema GraphQL</title>
+<meta name="claude:search" content="Visor de introspección GraphQL. Pega o arrastra el JSON de una introspección y explora tipos, campos y argumentos en un grafo interactivo minimalista. Parecido a GraphQL Voyager.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* barra arriba; lista | grafo | detalle */
+:root{--bg:#f6f7f9;--card:#fff;--fg:#161a22;--mut:#667085;--line:#dde1e8;--acc:#3b5bdb;--obj:#3b5bdb;--int:#0b8a6f;--inp:#b25e09;--enu:#8a3fb5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#181c25;--fg:#e7eaf0;--mut:#949db0;--line:#2a303d;--acc:#8ea2ff;--obj:#8ea2ff;--int:#4fd1b0;--inp:#f0a95a;--enu:#cf94ef;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1218;--card:#181c25;--fg:#e7eaf0;--mut:#949db0;--line:#2a303d;--acc:#8ea2ff;--obj:#8ea2ff;--int:#4fd1b0;--inp:#f0a95a;--enu:#cf94ef;color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;box-sizing:border-box;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:12px}
+h1{font-size:16px;margin:0 auto 0 0}
+button,input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:var(--card);border-color:var(--acc)}
+button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#status{color:var(--mut);padding-bottom:8px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:200px minmax(0,1fr) 300px;gap:12px;padding-bottom:16px}
+aside,#stage{background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:0;min-width:0}
+aside{overflow:auto;padding:10px}
+#q{width:100%;margin-bottom:8px}
+.item{display:flex;gap:8px;align-items:center;width:100%;border:0;padding:4px 6px;text-align:left;overflow-wrap:anywhere}
+.item.on{background:var(--bg);font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--obj)}
+.INTERFACE,.UNION{--k:var(--int)}.INPUT_OBJECT{--k:var(--inp)}.ENUM{--k:var(--enu)}.SCALAR{--k:var(--mut)}
+.dot{background:var(--k,var(--obj))}
+#stage{position:relative;overflow:hidden}
+svg{width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+svg text{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--fg)}
+svg .h{font-weight:700;fill:var(--k,var(--obj))}
+svg .t{fill:var(--mut)}
+.node{cursor:pointer}
+.node rect{fill:var(--card);stroke:var(--line)}
+.node.on rect{stroke:var(--acc);stroke-width:2}
+.edge{fill:none;stroke:var(--mut);stroke-opacity:.35}
+.edge.on{stroke:var(--acc);stroke-opacity:1;stroke-width:1.6}
+.dim{opacity:.45}
+#zoom{position:absolute;right:8px;bottom:8px;display:flex;gap:4px}
+h2{font-size:18px;margin:0;overflow-wrap:anywhere}
+.mut{color:var(--mut)}
+.f{border-top:1px solid var(--line);padding:8px 0;font-family:ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere}
+.f p{font-family:system-ui,sans-serif;margin:3px 0 0;color:var(--mut)}
+.ty{border:0;background:none;padding:0;color:var(--acc);font:inherit}
+.dep{text-decoration:line-through}
+pre{background:var(--bg);padding:8px;border-radius:6px;overflow:auto;font-size:12px}
+dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;width:min(620px,92vw)}
+dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#err{color:var(--inp);min-height:1.4em;margin:6px 0 0}
+body.drag #stage{outline:2px dashed var(--acc);outline-offset:-6px}
+@media (max-width:800px){html,body{height:auto}main{grid-template-columns:minmax(0,1fr)}#stage{height:65vh;order:-1}aside{max-height:50vh}}
+</style>
+<header>
+  <h1>Mapa de esquema GraphQL</h1>
+  <button id="focus" aria-pressed="false">Enfocar selección</button>
+  <button id="extra" aria-pressed="false">Inputs y enums</button>
+  <button id="open" class="pri">Cargar introspección</button>
+</header>
+<div id="status"></div>
+<main>
+  <aside><input id="q" type="search" placeholder="Buscar ( / )" aria-label="Buscar"><div id="list"></div></aside>
+  <div id="stage"><svg id="svg" aria-label="Grafo del esquema"><g id="world"></g></svg>
+    <div id="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="fit">Ajustar</button></div></div>
+  <aside id="detail"></aside>
+</main>
+<dialog id="dlg">
+  <strong>Carga tu introspección</strong>
+  <p class="mut">Pega el JSON o elige un archivo (también puedes arrastrarlo a la página). Se procesa solo en tu navegador.</p>
+  <textarea id="src" placeholder='{"data":{"__schema":{ ... }}}' aria-label="JSON de introspección"></textarea>
+  <input id="file" type="file" accept=".json,application/json">
+  <p id="err"></p>
+  <div class="row"><button id="load" class="pri">Visualizar</button><button id="copyq">Copiar query de introspección</button><button id="close">Cerrar</button></div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const QUERY=`query IntrospectionQuery {
+  __schema {
+    queryType { name } mutationType { name } subscriptionType { name }
+    types {
+      kind name description
+      fields(includeDeprecated: true) {
+        name description isDeprecated deprecationReason
+        args { name description type { ...T } defaultValue }
+        type { ...T }
+      }
+      inputFields { name description type { ...T } defaultValue }
+      interfaces { ...T }
+      enumValues(includeDeprecated: true) { name description isDeprecated deprecationReason }
+      possibleTypes { ...T }
+    }
+  }
+}
+fragment T on __Type {
+  kind name
+  ofType { kind name ofType { kind name ofType { kind name ofType { kind name ofType { kind name ofType { kind name ofType { kind name } } } } } } }
+}`;
+
+const base=t=>{while(t&&t.ofType)t=t.ofType;return t&&t.name};
+const sig=t=>!t?'?':t.kind==='NON_NULL'?sig(t.ofType)+'!':t.kind==='LIST'?'['+sig(t.ofType)+']':t.name;
+
+let S, types, roots, sel, focus=false, extra=false, pos={}, view={x:20,y:20,k:1};
+
+function parse(text){
+  let j;try{j=JSON.parse(text)}catch(e){throw Error('No es un JSON válido: '+e.message)}
+  const s=j?.data?.__schema||j?.__schema;
+  if(!s||!Array.isArray(s.types))throw Error(j?.errors?'La respuesta contiene errores y no trae __schema: '+j.errors[0]?.message:'No encuentro "__schema.types" en el JSON.');
+  return s;
+}
+function load(s){
+  S=s;types=new Map(s.types.filter(t=>!t.name.startsWith('__')).map(t=>[t.name,t]));
+  roots=[s.queryType,s.mutationType,s.subscriptionType].map(r=>r?.name).filter(n=>types.has(n));
+  sel=roots[0]||[...types.keys()][0];
+  focus=graphTypes().length>50;
+  $('q').value='';render(true);
+}
+const members=t=>t.fields||t.inputFields||[];
+function graphTypes(){
+  return [...types.values()].filter(t=>t.kind!=='SCALAR'&&(extra||!['ENUM','INPUT_OBJECT'].includes(t.kind)));
+}
+function links(t){
+  const out=[];
+  members(t).forEach((f,i)=>{out.push({to:base(f.type),row:i});(f.args||[]).forEach(a=>out.push({to:base(a.type),row:i}))});
+  (t.possibleTypes||[]).forEach(p=>out.push({to:p.name,row:-1}));
+  (t.interfaces||[]).forEach(p=>out.push({to:p.name,row:-1}));
+  return out;
+}
+const W=250,ROW=18,MAX=12;
+const rowsOf=t=>t.kind==='ENUM'?(t.enumValues||[]).map(v=>({name:v.name})):t.kind==='UNION'?(t.possibleTypes||[]).map(p=>({name:'| '+p.name})):members(t);
+const height=t=>34+ROW*Math.min(rowsOf(t).length,MAX+1);
+const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+
+function layout(nodes){
+  const ids=new Set(nodes.map(n=>n.name)),level=new Map();
+  const start=focus?[sel]:roots;
+  const adj=new Map(nodes.map(n=>[n.name,links(n).map(l=>l.to).filter(x=>ids.has(x))]));
+  if(focus)adj.forEach((v,k)=>v.forEach(x=>{if(x===sel&&k!==sel)adj.get(sel).push(k)}));
+  let queue=start.filter(x=>ids.has(x));queue.forEach(x=>level.set(x,0));
+  for(let i=0;i<queue.length;i++){const n=queue[i];for(const m of adj.get(n))if(!level.has(m)){level.set(m,level.get(n)+1);queue.push(m)}}
+  let last=Math.max(0,...level.values())+1;
+  const shown=focus?nodes.filter(n=>level.has(n.name)&&level.get(n.name)<=1):nodes;
+  const cols=[];shown.forEach(n=>{const l=level.has(n.name)?level.get(n.name):last;(cols[l]=cols[l]||[]).push(n)});
+  pos={};let x=0;
+  for(const col of cols.filter(Boolean)){
+    let y=0;
+    for(const n of col){const h=height(n);if(y>1600){y=0;x+=W+50}pos[n.name]={x,y,h,t:n};y+=h+24}
+    x+=W+110;
+  }
+}
+function draw(){
+  layout(graphTypes());
+  let edges='',nodes='';
+  const near=new Set([sel]);
+  for(const n in pos)for(const l of links(pos[n].t)){if(n===sel)near.add(l.to);if(l.to===sel)near.add(n)}
+  const hasSel=!!pos[sel];
+  for(const n in pos){
+    const a=pos[n],seen=new Set();
+    for(const l of links(a.t)){
+      const b=pos[l.to],key=l.to+l.row;if(!b||l.to===n||seen.has(key))continue;seen.add(key);
+      const y1=a.y+(l.row<0?14:34+ROW*Math.min(l.row,MAX)+4),fwd=b.x>a.x,x1=fwd?a.x+W:a.x,x2=b.x<a.x?b.x+W:b.x,y2=b.y+14;
+      const c1=x1+(fwd?60:-60),c2=x2+(b.x<a.x?60:-60);
+      const on=n===sel||l.to===sel;
+      edges+=`<path class="edge ${on?'on':hasSel?'dim':''}" d="M${x1} ${y1}C${c1} ${y1} ${c2} ${y2} ${x2} ${y2}"/>`;
+    }
+    const rows=rowsOf(a.t);
+    let body=rows.slice(0,MAX).map((f,i)=>{const ty=f.type?cut(sig(f.type),16):'';return `<text x="10" y="${42+ROW*i}">${esc(cut(f.name,30-ty.length))}</text><text class="t" x="${W-10}" y="${42+ROW*i}" text-anchor="end">${esc(ty)}</text>`}).join('');
+    if(rows.length>MAX)body+=`<text class="t" x="10" y="${42+ROW*MAX}">+ ${rows.length-MAX} más</text>`;
+    nodes+=`<g class="node ${a.t.kind} ${n===sel?'on':''} ${hasSel&&!near.has(n)?'dim':''}" data-n="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}" transform="translate(${a.x} ${a.y})"><rect width="${W}" height="${a.h}" rx="8"/><text class="h" x="10" y="19">${esc(cut(n,32))}</text><line x1="0" y1="28" x2="${W}" y2="28" stroke="var(--line)"/>${body}</g>`;
+  }
+  $('world').innerHTML=edges+nodes;
+}
+const apply=()=>$('world').setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.k})`);
+function fit(min=.05){
+  const p=Object.values(pos);if(!p.length)return;
+  const w=Math.max(...p.map(n=>n.x+W)),h=Math.max(...p.map(n=>n.y+n.h)),r=$('svg').getBoundingClientRect();
+  const k=Math.max(min,Math.min(1,(r.width-40)/w,(r.height-60)/h));
+  view={k,x:Math.max(20,(r.width-w*k)/2),y:20};apply();
+}
+const link=t=>{const n=base(t),s=esc(sig(t));return types.has(n)?`<button class="ty" data-n="${esc(n)}">${s}</button>`:s};
+function example(root,f){
+  const op=root===S.mutationType?.name?'mutation':root===S.subscriptionType?.name?'subscription':'query';
+  const req=(f.args||[]).filter(a=>a.type.kind==='NON_NULL'&&a.defaultValue==null);
+  const vars=req.map(a=>`$${a.name}: ${sig(a.type)}`).join(', ');
+  const args=req.map(a=>`${a.name}: $${a.name}`).join(', ');
+  const ret=types.get(base(f.type));let set='';
+  if(ret&&!['SCALAR','ENUM'].includes(ret.kind)){
+    const leaf=(ret.fields||[]).filter(x=>['SCALAR','ENUM'].includes(types.get(base(x.type))?.kind)&&!(x.args||[]).some(a=>a.type.kind==='NON_NULL')).slice(0,8).map(x=>'    '+x.name);
+    set=` {\n${(leaf.length?leaf:['    __typename']).join('\n')}\n  }`;
+  }
+  return `${op} ${f.name}${vars?`(${vars})`:''} {\n  ${f.name}${args?`(${args})`:''}${set}\n}`;
+}
+function detail(){
+  const t=types.get(sel);if(!t){$('detail').innerHTML='';return}
+  const isRoot=roots.includes(sel);
+  const list=t.kind==='ENUM'?t.enumValues||[]:members(t);
+  let h=`<h2>${esc(t.name)}</h2><div class="mut">${esc(t.kind)}</div><p>${esc(t.description)}</p>`;
+  const rel=(label,a)=>a?.length?`<p>${label}: ${a.map(link).join(', ')}</p>`:'';
+  h+=rel('Implementa',t.interfaces)+rel('Tipos posibles',t.possibleTypes);
+  const used=[...types.values()].filter(o=>o.name!==sel&&links(o).some(l=>l.to===sel)).map(o=>({kind:'OBJECT',name:o.name}));
+  h+=rel('Usado en',used);
+  h+=list.map((f,i)=>`<div class="f"><span class="${f.isDeprecated?'dep':''}">${esc(f.name)}</span>${f.args?.length?'('+f.args.map(a=>esc(a.name)+': '+link(a.type)).join(', ')+')':''}${f.type?': '+link(f.type):''}${f.description?`<p>${esc(f.description)}</p>`:''}${f.isDeprecated?`<p>Obsoleto: ${esc(f.deprecationReason)}</p>`:''}${isRoot?`<div><button data-ex="${i}">Copiar operación</button></div>`:''}</div>`).join('');
+  $('detail').innerHTML=h;
+}
+function list(){
+  const q=$('q').value.toLowerCase();
+  const all=[...types.values()].filter(t=>t.kind!=='SCALAR'||q).filter(t=>!q||t.name.toLowerCase().includes(q)||rowsOf(t).some(f=>f.name.toLowerCase().includes(q)))
+    .sort((a,b)=>(roots.includes(b.name)-roots.includes(a.name))||a.name.localeCompare(b.name));
+  $('list').innerHTML=all.map(t=>`<button class="item ${t.kind} ${t.name===sel?'on':''}" data-n="${esc(t.name)}"><i class="dot"></i>${esc(t.name)}</button>`).join('')||'<p class="mut">Sin resultados.</p>';
+}
+let example_=true;
+function render(refit){
+  draw();detail();list();
+  $('focus').setAttribute('aria-pressed',focus);$('extra').setAttribute('aria-pressed',extra);
+  const fields=[...types.values()].reduce((s,t)=>s+members(t).length,0);
+  $('status').textContent=`${example_?'Esquema de ejemplo. ':''}${types.size} tipos · ${fields} campos · ${Object.keys(pos).length} en el grafo`;
+  if(refit)fit(.45);else apply();
+}
+function select(n){
+  if(!types.has(n))return;sel=n;
+  const t=types.get(n);if(['ENUM','INPUT_OBJECT'].includes(t.kind))extra=true;
+  render(focus);
+  if(!focus&&pos[n]){const r=$('svg').getBoundingClientRect();view.x=r.width/2-(pos[n].x+W/2)*view.k;view.y=40-pos[n].y*view.k;apply()}
+}
+function copy(text,btn){
+  const old=btn.textContent,done=m=>{btn.textContent=m;setTimeout(()=>btn.textContent=old,1500)};
+  const fail=()=>{const p=document.createElement('pre');p.textContent=text;btn.after(p);getSelection().selectAllChildren(p)};
+  navigator.clipboard?navigator.clipboard.writeText(text).then(()=>done('Copiado'),fail):fail();
+}
+function submit(text){
+  try{const s=parse(text);example_=false;load(s);$('err').textContent='';$('dlg').close()}
+  catch(e){$('err').textContent=e.message;if(!$('dlg').open)$('dlg').showModal()}
+}
+document.addEventListener('click',e=>{
+  const ex=e.target.closest('[data-ex]');
+  if(ex)return copy(example(sel,members(types.get(sel))[ex.dataset.ex]),ex);
+  const n=e.target.closest('[data-n]');if(n&&!moved)select(n.dataset.n);
+});
+$('open').onclick=()=>$('dlg').showModal();
+$('close').onclick=()=>$('dlg').close();
+$('load').onclick=()=>submit($('src').value);
+$('copyq').onclick=e=>copy(QUERY,e.target);
+$('file').onchange=e=>{e.target.files[0]?.text().then(submit);e.target.value=''};
+$('q').oninput=list;
+$('focus').onclick=()=>{focus=!focus;render(true)};
+$('extra').onclick=()=>{extra=!extra;render(true)};
+$('fit').onclick=()=>fit();
+function zoom(f,cx,cy){const k=Math.min(2,Math.max(.05,view.k*f)),r=k/view.k;view.x=cx-(cx-view.x)*r;view.y=cy-(cy-view.y)*r;view.k=k;apply()}
+const mid=f=>{const r=$('svg').getBoundingClientRect();zoom(f,r.width/2,r.height/2)};
+$('zin').onclick=()=>mid(1.25);$('zout').onclick=()=>mid(.8);
+$('svg').addEventListener('wheel',e=>{e.preventDefault();const r=$('svg').getBoundingClientRect();zoom(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+let drag=null,moved=false;
+$('svg').addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=false});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<4)return;moved=true;view.x+=dx;view.y+=dy;drag={x:e.clientX,y:e.clientY};apply()});
+addEventListener('pointerup',()=>{drag=null;setTimeout(()=>moved=false)});
+addEventListener('pointercancel',()=>drag=null);
+addEventListener('keydown',e=>{
+  if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}
+  const n=e.target.closest?.('.node');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(n.dataset.n)}
+});
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');e.dataTransfer.files[0]?.text().then(submit)});
+
+// Esquema de ejemplo
+const T=s=>s.endsWith('!')?{kind:'NON_NULL',ofType:T(s.slice(0,-1))}:s[0]==='['?{kind:'LIST',ofType:T(s.slice(1,-1))}:{name:s};
+const F=str=>str.split(';').map(x=>{const m=x.trim().match(/^(\w+)(?:\((\w+):(\S+)\))?:(\S+)$/);return{name:m[1],args:m[2]?[{name:m[2],type:T(m[3])}]:[],type:T(m[4])}});
+const O=(name,f)=>({kind:'OBJECT',name,fields:F(f)});
+load({queryType:{name:'Query'},mutationType:{name:'Mutation'},types:[
+  O('Query','me:User;user(id:ID!):User;posts(filter:PostFilter):[Post!]!'),
+  O('Mutation','createPost(input:PostInput!):Post!;addComment(postId:ID!):Comment'),
+  O('User','id:ID!;name:String!;role:Role!;posts:[Post!]!'),
+  O('Post','id:ID!;title:String!;author:User!;comments:[Comment!]!'),
+  O('Comment','id:ID!;body:String!;author:User!'),
+  {kind:'ENUM',name:'Role',enumValues:[{name:'ADMIN'},{name:'MEMBER'}]},
+  {kind:'INPUT_OBJECT',name:'PostInput',inputFields:F('title:String!;body:String')},
+  {kind:'INPUT_OBJECT',name:'PostFilter',inputFields:F('authorId:ID')},
+  {kind:'SCALAR',name:'ID'},{kind:'SCALAR',name:'String'}]});
+</script>
