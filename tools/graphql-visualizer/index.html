@@ -79,10 +79,22 @@ dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;backgro
 [data-skin="bn"] .node.INPUT_OBJECT rect:not(.row-hit),[data-skin="bn"] .node.ENUM rect:not(.row-hit){stroke-dasharray:2 3}
 [data-skin="tokyo"] h1,[data-skin="matrix"] h1{color:var(--acc)}
 [data-skin="matrix"] body{font-family:ui-monospace,Menlo,Consolas,monospace}
+:root:root[data-skin="minimal"]{--bg:#fff;--card:#fff;--fg:#000;--mut:#666;--line:transparent;--acc:#000;--obj:#000;--int:#000;--inp:#000;--enu:#000;--jk:#000;--js:#555;--jn:#000;--jb:#000;--jp:#888;color-scheme:light}
+[data-skin="minimal"] button,[data-skin="minimal"] input,[data-skin="minimal"] textarea,[data-skin="minimal"] select,[data-skin="minimal"] aside,[data-skin="minimal"] #stage,[data-skin="minimal"] dialog{border:0;border-radius:0}
+[data-skin="minimal"] button:hover,[data-skin="minimal"] .item.on,[data-skin="minimal"] pre,[data-skin="minimal"] textarea,[data-skin="minimal"] input{background:#f4f4f4}
+[data-skin="minimal"] button.pri,[data-skin="minimal"] button.pri:hover{background:#000;color:#fff}
+[data-skin="minimal"] button[aria-pressed="true"]{text-decoration:underline;text-underline-offset:4px}
+[data-skin="minimal"] dialog{box-shadow:0 8px 40px #0002}
+[data-skin="minimal"] .dot{display:none}
+[data-skin="minimal"] .f{border:0}
+[data-skin="minimal"] .node rect{stroke:none}
+[data-skin="minimal"] .node line{display:none}
+[data-skin="minimal"] .node.on rect:not(.row-hit){fill:#f0f0f0}
+[data-skin="minimal"] .node.on .fr:hover .row-hit{fill:#e4e4e4!important}
 </style>
 <header>
   <h1>GraphQL Visualizer Introspection</h1>
-  <select id="skin" aria-label="Estética"><option value="">Automático</option><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="bn">Blanco y negro</option><option value="tokyo">Tokyo Night</option><option value="dracula">Dracula</option><option value="nord">Nord</option><option value="solar">Solarized</option><option value="matrix">Matrix</option></select>
+  <select id="skin" aria-label="Estética"><option value="">Automático</option><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="minimal">KISS</option><option value="bn">Blanco y negro</option><option value="tokyo">Tokyo Night</option><option value="dracula">Dracula</option><option value="nord">Nord</option><option value="solar">Solarized</option><option value="matrix">Matrix</option></select>
   <button id="focus" aria-pressed="false">Enfocar selección</button>
   <button id="extra" aria-pressed="false">Inputs y enums</button>
   <button id="open" class="pri">Cargar introspección</button>
