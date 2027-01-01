@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tDZsJ6XcehOpssM96TW307q8auIXPISlmFZ1vEM5rWI='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HckJC6w25URIGdLXIkGe2piUILuyF5XHJMaE0nDwMGM='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0}</style>
@@ -99,9 +99,10 @@ dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;backgro
 </style>
 <header>
   <h1>GraphQL Visualizer Introspection</h1>
-  <select id="skin" aria-label="Estética"><option value="">Automático</option><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="minimal">Kiss</option><option value="bn">Blanco y negro</option><option value="tokyo">Tokyo Night</option><option value="dracula">Dracula</option><option value="nord">Nord</option><option value="solar">Solarized</option><option value="matrix">Matrix</option></select>
+  <select id="skin" aria-label="Estética"><option value="">Automático</option><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="minimal">Minimal</option><option value="bn">Blanco y negro</option><option value="tokyo">Tokyo Night</option><option value="dracula">Dracula</option><option value="nord">Nord</option><option value="solar">Solarized</option><option value="matrix">Matrix</option></select>
   <button id="focus" aria-pressed="false">Enfocar selección</button>
-  <button id="extra" aria-pressed="false">Inputs y enums</button>
+  <button id="extra" aria-pressed="true">Inputs y enums</button>
+  <button id="shot">Copiar imagen</button>
   <button id="open" class="pri">Cargar introspección</button>
 </header>
 <div id="status"></div>
@@ -153,7 +154,7 @@ fragment T on __Type {
 const base=t=>{while(t&&t.ofType)t=t.ofType;return t&&t.name};
 const sig=t=>!t?'?':t.kind==='NON_NULL'?sig(t.ofType)+'!':t.kind==='LIST'?'['+sig(t.ofType)+']':t.name;
 
-let S=null, types=new Map(), roots=[], sel, focus=false, extra=false, pos=Object.create(null), view={x:20,y:20,k:1};
+let S=null, types=new Map(), roots=[], sel, focus=false, extra=true, pos=Object.create(null), view={x:20,y:20,k:1};
 
 const NAME=/^[_A-Za-z][_0-9A-Za-z]*$/;
 const KINDS=['SCALAR','OBJECT','INTERFACE','UNION','ENUM','INPUT_OBJECT'];
@@ -374,6 +375,55 @@ document.addEventListener('click',e=>{
   if(fr){const node=fr.closest('.node'),name=node?node.dataset.n:sel,i=+fr.dataset.f;if(node)select(name);return inspect(name,i)}
   const n=e.target.closest('[data-n]');if(n)select(n.dataset.n);
 });
+function paintNode(c,el){
+  if(el.classList.contains('row-hit'))return;
+  const st=getComputedStyle(el);
+  c.save();
+  c.globalAlpha*=+st.opacity;
+  const m=el.transform?.baseVal.consolidate()?.matrix;
+  if(m)c.transform(m.a,m.b,m.c,m.d,m.e,m.f);
+  const tag=el.tagName,n=a=>+el.getAttribute(a)||0;
+  if(tag==='g')for(const kid of el.children)paintNode(c,kid);
+  else if(tag==='text'){
+    c.font=`${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+    c.textAlign=el.getAttribute('text-anchor')==='end'?'right':'left';
+    c.fillStyle=st.fill;c.fillText(el.textContent,n('x'),n('y'));
+  }else{
+    const p=new Path2D(tag==='path'?el.getAttribute('d'):undefined);
+    if(tag==='rect')p.roundRect(0,0,n('width'),n('height'),n('rx'));
+    if(tag==='line'){p.moveTo(n('x1'),n('y1'));p.lineTo(n('x2'),n('y2'))}
+    // Minimal no tiene tarjetas: sus rellenos serían un fondo en la imagen
+    if(tag==='rect'&&st.fill!=='none'&&document.documentElement.dataset.skin!=='minimal'){c.fillStyle=st.fill;c.fill(p)}
+    if(st.stroke!=='none'){
+      c.strokeStyle=st.stroke;c.lineWidth=parseFloat(st.strokeWidth);c.globalAlpha*=+st.strokeOpacity;
+      c.setLineDash(st.strokeDasharray==='none'?[]:st.strokeDasharray.split(/[ ,]+/).map(parseFloat));
+      c.stroke(p);
+    }
+  }
+  c.restore();
+}
+function graphImage(){
+  const world=$('world'),box=world.getBBox(),pad=12,w=box.width+pad*2,h=box.height+pad*2;
+  const k=Math.min(2,8192/w,8192/h,Math.sqrt(16e6/(w*h)));
+  const cv=document.createElement('canvas');cv.width=Math.ceil(w*k);cv.height=Math.ceil(h*k);
+  const c=cv.getContext('2d');c.scale(k,k);c.translate(pad-box.x,pad-box.y);
+  // la imagen sale sin el resaltado ni el atenuado de la selección
+  const marked=[...world.querySelectorAll('.on,.dim')].map(e=>[e,e.getAttribute('class')]);
+  marked.forEach(([e])=>e.classList.remove('on','dim'));
+  try{for(const el of world.children)paintNode(c,el)}
+  finally{marked.forEach(([e,v])=>e.setAttribute('class',v))}
+  return cv;
+}
+async function copyImage(){
+  const btn=$('shot'),say=m=>{btn.textContent=m;setTimeout(()=>btn.textContent='Copiar imagen',2500)};
+  if(!Object.keys(pos).length)return say('No hay grafo');
+  try{
+    const png=new Promise((ok,ko)=>graphImage().toBlob(b=>b?ok(b):ko(Error('sin imagen'))));
+    await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+    say('Copiada');
+  }catch{say('No se pudo copiar')}
+}
+$('shot').onclick=copyImage;
 $('open').onclick=document.querySelector('[data-open]').onclick=()=>$('dlg').showModal();
 $('close').onclick=()=>$('dlg').close();
 $('load').onclick=()=>submit($('src').value);
