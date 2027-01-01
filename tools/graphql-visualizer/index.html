@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mLnQQMbhtWP6oGmDVRBmk3v/NsBjhtWEc/xitmdFzTU='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0}</style>
 <title>Mapa de esquema GraphQL</title>
 <meta name="claude:search" content="Visor de introspección GraphQL. Pega el JSON de una introspección y explora tipos, campos y argumentos en un grafo interactivo minimalista. Parecido a GraphQL Voyager.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* barra arriba; lista | grafo | detalle */
 :root{--bg:#f6f7f9;--card:#fff;--fg:#161a22;--mut:#667085;--line:#dde1e8;--acc:#3b5bdb;--obj:#3b5bdb;--int:#0b8a6f;--inp:#b25e09;--enu:#8a3fb5}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#181c25;--fg:#e7eaf0;--mut:#949db0;--line:#2a303d;--acc:#8ea2ff;--obj:#8ea2ff;--int:#4fd1b0;--inp:#f0a95a;--enu:#cf94ef;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0f1218;--card:#181c25;--fg:#e7eaf0;--mut:#949db0;--line:#2a303d;--acc:#8ea2ff;--obj:#8ea2ff;--int:#4fd1b0;--inp:#f0a95a;--enu:#cf94ef;color-scheme:dark}
@@ -62,6 +63,8 @@ dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;backgro
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #err{color:var(--inp);min-height:1.4em;margin:6px 0 0}
 @media (max-width:800px){html,body{height:auto}main{grid-template-columns:minmax(0,1fr)}#stage{height:65vh;order:-1}aside{max-height:50vh}}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--mut)}
+[hidden]{display:none!important}
 </style>
 <header>
   <h1>Mapa de esquema GraphQL</h1>
@@ -72,7 +75,7 @@ dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;backgro
 <div id="status"></div>
 <main>
   <aside><input id="q" type="search" placeholder="Buscar ( / )" aria-label="Buscar"><div id="list"></div></aside>
-  <div id="stage"><svg id="svg" aria-label="Grafo del esquema"><g id="world"></g></svg>
+  <div id="stage"><div id="empty"><p>Aún no hay ningún esquema.<br>Pega el JSON de tu introspección para verlo aquí.</p><button class="pri" data-open>Pegar introspección</button></div><svg id="svg" aria-label="Grafo del esquema"><g id="world"></g></svg>
     <div id="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="fit">Ajustar</button></div></div>
   <aside id="detail"></aside>
 </main>
@@ -86,7 +89,13 @@ dialog textarea{width:100%;height:200px;font:12px ui-monospace,monospace;backgro
 <dialog id="jdlg" aria-labelledby="jtitle"></dialog>
 <script>
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fill(e,props,kids){
+  for(const [k,v] of Object.entries(props||{}))if(v!=null&&v!==false)e.setAttribute(k,v===true?'':v);
+  e.append(...kids.flat(Infinity).filter(x=>x!=null&&x!==false&&x!==''));
+  return e;
+}
+const h=(tag,props,...kids)=>fill(document.createElement(tag),props,kids);
+const g=(tag,props,...kids)=>fill(document.createElementNS('http://www.w3.org/2000/svg',tag),props,kids);
 const QUERY=`query IntrospectionQuery {
   __schema {
     queryType { name } mutationType { name } subscriptionType { name }
@@ -112,13 +121,33 @@ fragment T on __Type {
 const base=t=>{while(t&&t.ofType)t=t.ofType;return t&&t.name};
 const sig=t=>!t?'?':t.kind==='NON_NULL'?sig(t.ofType)+'!':t.kind==='LIST'?'['+sig(t.ofType)+']':t.name;
 
-let S, types, roots, sel, focus=false, extra=false, pos={}, view={x:20,y:20,k:1};
+let S=null, types=new Map(), roots=[], sel, focus=false, extra=false, pos=Object.create(null), view={x:20,y:20,k:1};
 
+const NAME=/^[_A-Za-z][_0-9A-Za-z]*$/;
+const KINDS=['SCALAR','OBJECT','INTERFACE','UNION','ENUM','INPUT_OBJECT'];
+const bad=what=>{throw Error('Introspección no válida: '+what)};
+const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const arr=(x,what)=>x==null?[]:Array.isArray(x)?x:bad(what+' no es una lista');
+const named=(x,what)=>isObj(x)&&typeof x.name==='string'&&NAME.test(x.name)?x:bad('nombre no permitido en '+what);
+function ref(t){
+  for(let d=0;t!=null;d++,t=t.ofType){
+    if(d>20||!isObj(t))bad('referencia de tipo');
+    if(t.kind!=null&&![...KINDS,'LIST','NON_NULL'].includes(t.kind))bad('kind desconocido');
+    if(t.name!=null&&!NAME.test(t.name))bad('nombre de tipo no permitido');
+  }
+}
 function parse(text){
+  if(text.length>20e6)throw Error('El JSON supera el límite de 20 MB.');
   let j;try{j=JSON.parse(text)}catch(e){throw Error('No es un JSON válido: '+e.message)}
   const s=j?.data?.__schema||j?.__schema;
-  if(!s||!Array.isArray(s.types))throw Error(j?.errors?'La respuesta contiene errores y no trae __schema: '+j.errors[0]?.message:'No encuentro "__schema.types" en el JSON.');
-  return s;
+  if(!s||!Array.isArray(s.types)||!s.types.length)throw Error('No encuentro "__schema.types" en el JSON.');
+  for(const t of s.types){
+    named(t,'types');if(!KINDS.includes(t.kind))bad('kind desconocido');
+    for(const k of ['fields','inputFields'])for(const f of arr(t[k],k)){named(f,k);ref(f.type);for(const a of arr(f.args,'args')){named(a,'args');ref(a.type)}}
+    for(const v of arr(t.enumValues,'enumValues'))named(v,'enumValues');
+    for(const k of ['possibleTypes','interfaces'])for(const p of arr(t[k],k)){named(p,k);ref(p)}
+  }
+  return {schema:s,prefix:j.data?.__schema?'data.__schema':'__schema'};
 }
 function load(s){
   S=s;types=new Map(s.types.filter(t=>!t.name.startsWith('__')).map(t=>[t.name,t]));
@@ -145,8 +174,14 @@ function inspect(name,i){
     return typeof v==='object'?json(v):String(v);
   };
   current=[json(o),json(t)];
-  const block=(n,label,open)=>`<details ${open?'open':''}><summary>${label}</summary><button data-copy="${n}">Copiar JSON</button><pre>${esc(current[n])}</pre></details>`;
-  $('jdlg').innerHTML=`<h2 id="jtitle">${esc(f?name+'.'+f.name:name)}</h2><div class="mut">Ubicación: ${esc(path)}</div><dl>${Object.entries(o).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(val(k,v))}</dd>`).join('')}</dl>${block(0,f?'JSON del campo':'JSON del objeto '+esc(name),true)}${f?block(1,'JSON del objeto completo: '+esc(name),false):''}<div class="row"><button data-jclose>Cerrar</button></div>`;
+  const block=(n,label,open)=>h('details',{open},h('summary',null,label),h('button',{'data-copy':n},'Copiar JSON'),h('pre',null,current[n]));
+  $('jdlg').replaceChildren(...[
+    h('h2',{id:'jtitle'},f?name+'.'+f.name:name),h('div',{class:'mut'},'Ubicación: '+path),
+    h('dl',null,Object.entries(o).map(([k,v])=>[h('dt',null,k),h('dd',null,val(k,v))])),
+    block(0,f?'JSON del campo':'JSON del objeto '+name,true),
+    f?block(1,'JSON del objeto completo: '+name,false):null,
+    h('div',{class:'row'},h('button',{'data-jclose':true},'Cerrar'))
+  ].filter(Boolean));
   if(!$('jdlg').open)$('jdlg').showModal();
   $('jdlg').scrollTop=0;
 }
@@ -175,7 +210,7 @@ function layout(nodes){
   let last=Math.max(0,...level.values())+1;
   const shown=focus?nodes.filter(n=>level.has(n.name)&&level.get(n.name)<=1):nodes;
   const cols=[];shown.forEach(n=>{const l=level.has(n.name)?level.get(n.name):last;(cols[l]=cols[l]||[]).push(n)});
-  pos={};let x=0;
+  pos=Object.create(null);let x=0;
   for(const col of cols.filter(Boolean)){
     let y=0;
     for(const n of col){const h=height(n);if(y>1600){y=0;x+=W+50}pos[n.name]={x,y,h,t:n};y+=h+24}
@@ -184,7 +219,7 @@ function layout(nodes){
 }
 function draw(){
   layout(graphTypes());
-  let edges='',nodes='';
+  const edges=[],nodes=[];
   const near=new Set([sel]);
   for(const n in pos)for(const l of links(pos[n].t)){if(n===sel)near.add(l.to);if(l.to===sel)near.add(n)}
   const hasSel=!!pos[sel];
@@ -195,14 +230,20 @@ function draw(){
       const y1=a.y+(l.row<0?14:34+ROW*Math.min(l.row,MAX)+4),fwd=b.x>a.x,x1=fwd?a.x+W:a.x,x2=b.x<a.x?b.x+W:b.x,y2=b.y+14;
       const c1=x1+(fwd?60:-60),c2=x2+(b.x<a.x?60:-60);
       const on=n===sel||l.to===sel;
-      edges+=`<path class="edge ${on?'on':hasSel?'dim':''}" d="M${x1} ${y1}C${c1} ${y1} ${c2} ${y2} ${x2} ${y2}"/>`;
+      edges.push(g('path',{class:'edge '+(on?'on':hasSel?'dim':''),d:`M${x1} ${y1}C${c1} ${y1} ${c2} ${y2} ${x2} ${y2}`}));
     }
     const rows=rowsOf(a.t);
-    let body=rows.slice(0,MAX).map((f,i)=>{const ty=f.type?cut(sig(f.type),16):'';return `<g class="fr" data-f="${i}"><rect class="row-hit" x="1" y="${29+ROW*i}" width="${W-2}" height="${ROW}"/><text x="10" y="${42+ROW*i}">${esc(cut(f.name,30-ty.length))}</text><text class="t" x="${W-10}" y="${42+ROW*i}" text-anchor="end">${esc(ty)}</text></g>`}).join('');
-    if(rows.length>MAX)body+=`<text class="t" x="10" y="${42+ROW*MAX}">+ ${rows.length-MAX} más</text>`;
-    nodes+=`<g class="node ${a.t.kind} ${n===sel?'on':''} ${hasSel&&!near.has(n)?'dim':''}" data-n="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}" transform="translate(${a.x} ${a.y})"><rect width="${W}" height="${a.h}" rx="8"/><text class="h" x="10" y="19">${esc(cut(n,32))}</text><line x1="0" y1="28" x2="${W}" y2="28" stroke="var(--line)"/>${body}</g>`;
+    const body=rows.slice(0,MAX).map((f,i)=>{const ty=f.type?cut(sig(f.type),16):'';
+      return g('g',{class:'fr','data-f':i},
+        g('rect',{class:'row-hit',x:1,y:29+ROW*i,width:W-2,height:ROW}),
+        g('text',{x:10,y:42+ROW*i},cut(f.name,30-ty.length)),
+        g('text',{class:'t',x:W-10,y:42+ROW*i,'text-anchor':'end'},ty))});
+    if(rows.length>MAX)body.push(g('text',{class:'t',x:10,y:42+ROW*MAX},`+ ${rows.length-MAX} más`));
+    nodes.push(g('g',{class:`node ${a.t.kind} ${n===sel?'on':''} ${hasSel&&!near.has(n)?'dim':''}`,'data-n':n,tabindex:0,role:'button','aria-label':n,transform:`translate(${a.x} ${a.y})`},
+      g('rect',{width:W,height:a.h,rx:8}),g('text',{class:'h',x:10,y:19},cut(n,32)),
+      g('line',{x1:0,y1:28,x2:W,y2:28,stroke:'var(--line)'}),body));
   }
-  $('world').innerHTML=edges+nodes;
+  $('world').replaceChildren(...edges,...nodes);
 }
 const apply=()=>$('world').setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.k})`);
 function fit(min=.05){
@@ -211,7 +252,8 @@ function fit(min=.05){
   const k=Math.max(min,Math.min(1,(r.width-40)/w,(r.height-60)/h));
   view={k,x:Math.max(20,(r.width-w*k)/2),y:20};apply();
 }
-const link=t=>{const n=base(t),s=esc(sig(t));return types.has(n)?`<button class="ty" data-n="${esc(n)}">${s}</button>`:s};
+const link=t=>{const n=base(t);return types.has(n)?h('button',{class:'ty','data-n':n},sig(t)):sig(t)};
+const joined=a=>a.map((x,i)=>[i?', ':'',x]);
 function example(root,f){
   const op=root===S.mutationType?.name?'mutation':root===S.subscriptionType?.name?'subscription':'query';
   const req=(f.args||[]).filter(a=>a.type.kind==='NON_NULL'&&a.defaultValue==null);
@@ -225,37 +267,47 @@ function example(root,f){
   return `${op} ${f.name}${vars?`(${vars})`:''} {\n  ${f.name}${args?`(${args})`:''}${set}\n}`;
 }
 function detail(){
-  const t=types.get(sel);if(!t){$('detail').innerHTML='';return}
+  const t=types.get(sel);if(!t){$('detail').replaceChildren();return}
   const isRoot=roots.includes(sel);
-  const list=t.kind==='ENUM'?t.enumValues||[]:members(t);
-  let h=`<h2>${esc(t.name)}</h2><div class="mut">${esc(t.kind)}</div><p>${esc(t.description)}</p>`;
-  const rel=(label,a)=>a?.length?`<p>${label}: ${a.map(link).join(', ')}</p>`:'';
-  h+=rel('Implementa',t.interfaces)+rel('Tipos posibles',t.possibleTypes);
+  const items=(t.kind==='UNION'?t.possibleTypes:t.kind==='ENUM'?t.enumValues:members(t))||[];
+  const rel=(label,a)=>a?.length?h('p',null,label+': ',joined(a.map(link))):null;
   const used=[...types.values()].filter(o=>o.name!==sel&&links(o).some(l=>l.to===sel)).map(o=>({kind:'OBJECT',name:o.name}));
-  h+=rel('Usado en',used);
-  h=h.replace('</h2>','</h2><button data-type-json>Ver JSON del objeto</button>');
-  h+=(t.kind==='UNION'?t.possibleTypes||[]:list).map((f,i)=>`<div class="f"><button class="fname ${f.isDeprecated?'dep':''}" data-f="${i}">${esc(f.name)}</button>${f.args?.length?'('+f.args.map(a=>esc(a.name)+': '+link(a.type)).join(', ')+')':''}${f.type&&t.kind!=='UNION'?': '+link(f.type):''}${f.description?`<p>${esc(f.description)}</p>`:''}${f.isDeprecated?`<p>Obsoleto: ${esc(f.deprecationReason)}</p>`:''}${isRoot?`<div><button data-ex="${i}">Copiar operación</button></div>`:''}</div>`).join('');
-  $('detail').innerHTML=h;
+  $('detail').replaceChildren(...[
+    h('h2',null,t.name),h('button',{'data-type-json':true},'Ver JSON del objeto'),
+    h('div',{class:'mut'},t.kind),h('p',null,t.description),
+    rel('Implementa',t.interfaces),rel('Tipos posibles',t.possibleTypes),rel('Usado en',used),
+    ...items.map((f,i)=>h('div',{class:'f'},
+      h('button',{class:'fname '+(f.isDeprecated?'dep':''),'data-f':i},f.name),
+      f.args?.length?['(',joined(f.args.map(a=>[a.name+': ',link(a.type)])),')']:null,
+      f.type&&t.kind!=='UNION'?[': ',link(f.type)]:null,
+      f.description?h('p',null,f.description):null,
+      f.isDeprecated?h('p',null,'Obsoleto: ',f.deprecationReason):null,
+      isRoot?h('div',null,h('button',{'data-ex':i},'Copiar operación')):null))
+  ].filter(Boolean));
 }
 function list(){
   const q=$('q').value.toLowerCase();
   const all=[...types.values()].filter(t=>t.kind!=='SCALAR'||q).filter(t=>!q||t.name.toLowerCase().includes(q)||rowsOf(t).some(f=>f.name.toLowerCase().includes(q)))
     .sort((a,b)=>(roots.includes(b.name)-roots.includes(a.name))||a.name.localeCompare(b.name));
-  $('list').innerHTML=all.map(t=>`<button class="item ${t.kind} ${t.name===sel?'on':''}" data-n="${esc(t.name)}"><i class="dot"></i>${esc(t.name)}</button>`).join('')||'<p class="mut">Sin resultados.</p>';
+  $('list').replaceChildren(...all.map(t=>h('button',{class:`item ${t.kind} ${t.name===sel?'on':''}`,'data-n':t.name},h('i',{class:'dot'}),t.name)));
+  if(!all.length&&S)$('list').append(h('p',{class:'mut'},'Sin resultados.'));
 }
-let example_=true;
 function render(refit){
   draw();detail();list();
   $('focus').setAttribute('aria-pressed',focus);$('extra').setAttribute('aria-pressed',extra);
   const fields=[...types.values()].reduce((s,t)=>s+members(t).length,0);
-  $('status').textContent=`${example_?'Esquema de ejemplo. ':''}${types.size} tipos · ${fields} campos · ${Object.keys(pos).length} en el grafo`;
+  $('empty').hidden=!!S;
+  $('status').textContent=!S?'':`${types.size} tipos · ${fields} campos · ${Object.keys(pos).length} en el grafo`;
   if(refit)fit(.45);else apply();
 }
 function select(n){
-  if(!types.has(n))return;sel=n;
-  const t=types.get(n);if(['ENUM','INPUT_OBJECT'].includes(t.kind))extra=true;
-  render(focus);
-  if(!focus&&pos[n]){const r=$('svg').getBoundingClientRect();view.x=r.width/2-(pos[n].x+W/2)*view.k;view.y=40-pos[n].y*view.k;apply()}
+  if(!types.has(n))return;
+  const before=pos[n],anchor=before?n:sel,old=pos[anchor];sel=n;
+  if(['ENUM','INPUT_OBJECT'].includes(types.get(n).kind))extra=true;
+  render(false);
+  const now=pos[anchor];
+  if(old&&now){view.x+=(old.x-now.x)*view.k;view.y+=(old.y-now.y)*view.k;apply()}
+  if(focus&&!before)fit(.45);
 }
 function copy(text,btn){
   const old=btn.textContent,done=m=>{btn.textContent=m;setTimeout(()=>btn.textContent=old,1500)};
@@ -263,7 +315,7 @@ function copy(text,btn){
   navigator.clipboard?navigator.clipboard.writeText(text).then(()=>done('Copiado'),fail):fail();
 }
 function submit(text){
-  try{const s=parse(text);prefix=JSON.parse(text).data?'data.__schema':'__schema';example_=false;load(s);$('err').textContent='';$('dlg').close()}
+  try{const r=parse(text);prefix=r.prefix;load(r.schema);$('err').textContent='';$('dlg').close()}
   catch(e){$('err').textContent=e.message;if(!$('dlg').open)$('dlg').showModal()}
 }
 document.addEventListener('click',e=>{
@@ -277,7 +329,7 @@ document.addEventListener('click',e=>{
   if(fr){const node=fr.closest('.node'),name=node?node.dataset.n:sel,i=+fr.dataset.f;if(node)select(name);return inspect(name,i)}
   const n=e.target.closest('[data-n]');if(n)select(n.dataset.n);
 });
-$('open').onclick=()=>$('dlg').showModal();
+$('open').onclick=document.querySelector('[data-open]').onclick=()=>$('dlg').showModal();
 $('close').onclick=()=>$('dlg').close();
 $('load').onclick=()=>submit($('src').value);
 $('copyq').onclick=e=>copy(QUERY,e.target);
@@ -299,18 +351,5 @@ addEventListener('keydown',e=>{
   const n=e.target.closest?.('.node');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(n.dataset.n)}
 });
 
-// Esquema de ejemplo
-const T=s=>s.endsWith('!')?{kind:'NON_NULL',ofType:T(s.slice(0,-1))}:s[0]==='['?{kind:'LIST',ofType:T(s.slice(1,-1))}:{name:s};
-const F=str=>str.split(';').map(x=>{const m=x.trim().match(/^(\w+)(?:\((\w+):(\S+)\))?:(\S+)$/);return{name:m[1],args:m[2]?[{name:m[2],type:T(m[3])}]:[],type:T(m[4])}});
-const O=(name,f)=>({kind:'OBJECT',name,fields:F(f)});
-load({queryType:{name:'Query'},mutationType:{name:'Mutation'},types:[
-  O('Query','me:User;user(id:ID!):User;posts(filter:PostFilter):[Post!]!'),
-  O('Mutation','createPost(input:PostInput!):Post!;addComment(postId:ID!):Comment'),
-  O('User','id:ID!;name:String!;role:Role!;posts:[Post!]!'),
-  O('Post','id:ID!;title:String!;author:User!;comments:[Comment!]!'),
-  O('Comment','id:ID!;body:String!;author:User!'),
-  {kind:'ENUM',name:'Role',enumValues:[{name:'ADMIN'},{name:'MEMBER'}]},
-  {kind:'INPUT_OBJECT',name:'PostInput',inputFields:F('title:String!;body:String')},
-  {kind:'INPUT_OBJECT',name:'PostFilter',inputFields:F('authorId:ID')},
-  {kind:'SCALAR',name:'ID'},{kind:'SCALAR',name:'String'}]});
+render(false);
 </script>
